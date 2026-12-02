@@ -2,6 +2,8 @@
 
 Test pages, probes and examples for issues discussed by the [SVG Working Group](https://www.w3.org/groups/wg/svg/). Clone it, open a page in a browser, compare engines, change a case, add one.
 
+Everything is also served at https://w3c.github.io/svg-playground/, with an index of the issues. The index is built from each issue folder's `README.md` when the site is published (`index.html`), so a new folder appears in it once merged, with the first heading of its README as the question.
+
 This is not [web-platform-tests](https://github.com/web-platform-tests/wpt). Pages here explore a question while it is being discussed. Once the group has decided, the tests that encode the decision go to WPT.
 
 ## Layout
