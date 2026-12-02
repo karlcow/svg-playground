@@ -1,0 +1,39 @@
+---
+layout: default
+title: SVG Playground
+---
+<h1>SVG Playground</h1>
+
+<p>Test pages, probes and examples for issues discussed by the <a href="https://www.w3.org/groups/wg/svg/">SVG Working Group</a>. Each issue below opens its page: the question, the results so far, and links to the probes, which run in your browser.</p>
+
+<p>How the repository is organised, and how to add a page or a result: <a href="https://github.com/w3c/svg-playground#readme">README</a>.</p>
+
+{%- comment -%}
+  The list is built from every <tracker>/<number>/README.md when the site is
+  published, so a merged pull request appears here without editing this file.
+  Title: the README's first heading ("svgwg#820: does fill-rule apply..."),
+  with the "svgwg#820: " part removed. Sorted by tracker, then by issue number
+  (the number is padded to six digits for sorting only).
+{%- endcomment -%}
+{%- assign rows = "" | split: "" -%}
+{%- for p in site.pages -%}
+  {%- if p.name == "README.md" -%}
+    {%- assign parts = p.dir | split: "/" -%}
+    {%- if parts.size == 3 -%}
+      {%- assign key = parts[2] | plus: 100000 -%}
+      {%- capture row -%}{{ parts[1] }}@@{{ key }}@@{{ parts[2] }}@@{{ p.url | relative_url }}@@{{ p.title }}{%- endcapture -%}
+      {%- assign rows = rows | push: row -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign rows = rows | sort %}
+<table>
+<thead><tr><th>Issue</th><th>Question</th></tr></thead>
+<tbody>
+{%- for row in rows -%}
+  {%- assign f = row | split: "@@" -%}
+  {%- capture prefix -%}{{ f[0] }}#{{ f[2] }}: {% endcapture %}
+<tr><td><a href="{{ f[3] }}">{{ f[0] }}#{{ f[2] }}</a></td><td>{{ f[4] | remove_first: prefix | escape }}</td></tr>
+{%- endfor %}
+</tbody>
+</table>
