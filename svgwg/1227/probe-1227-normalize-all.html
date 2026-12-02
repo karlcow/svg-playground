@@ -117,8 +117,9 @@ function normalizeOf(path) {
 
 const r4 = (v) => Math.round(v * 10000) / 10000 + 0; // + 0 turns -0 into 0
 
-// Before and after, segment by segment. Until SVGPathSegment has an index member (#1186, PR #1268),
-// the mapping is found by normalizing the path one source segment longer each time: the segments
+// Before and after, segment by segment. getPathData() does not say which source segment a normalized
+// segment came from (the index member of #1186 / PR #1268 is set by getPathSegmentAtLength() only),
+// so the mapping is found by normalizing the path one source segment longer each time: the segments
 // that appear at step i came from source segment i. A source segment that adds nothing was dropped.
 function beforeAfter(path) {
   const source = path.getPathData();
