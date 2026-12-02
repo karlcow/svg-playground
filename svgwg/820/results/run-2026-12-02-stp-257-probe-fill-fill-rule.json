@@ -1,0 +1,1833 @@
+{
+ "probe": "fill-fill-rule",
+ "probe_version": 3,
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15",
+ "engine_hint": "webkit",
+ "character_set": "UTF-8",
+ "device_pixel_ratio": 2,
+ "controls_passed": true,
+ "controls": {
+  "CTL_paint": true,
+  "CTL_blank": true,
+  "CTL_must_change_R01_vs_R02": true,
+  "CTL_must_not_change_rect_evenodd": true,
+  "CTL_dup_same_as_R02": true,
+  "CTL_text_overlap": true,
+  "CTL_text_overlap_one_element": true
+ },
+ "counts": {
+  "match": 70,
+  "differ": 15,
+  "info": 11
+ },
+ "render": [
+  {
+   "id": "CTL_paint",
+   "group": "control",
+   "title": "green rect",
+   "hash": "e8d7fb85",
+   "non_white": 1600,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "CTL_blank",
+   "group": "control",
+   "title": "empty SVG",
+   "hash": "76239e85",
+   "non_white": 0,
+   "dominant": "none",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "CTL_rect_evenodd",
+   "group": "control",
+   "title": "rect, fill-rule evenodd",
+   "hash": "e8d7fb85",
+   "non_white": 1600,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R01",
+   "group": "fill-rule shapes",
+   "title": "star path, nonzero (initial)",
+   "hash": "dd4cdfdd",
+   "non_white": 924,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      32
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    },
+    {
+     "at": [
+      14,
+      25
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R02",
+   "group": "fill-rule shapes",
+   "title": "star path, evenodd",
+   "hash": "f2750305",
+   "non_white": 690,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      32
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      14,
+      25
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "CTL_dup",
+   "group": "control",
+   "title": "R02 again",
+   "hash": "f2750305",
+   "non_white": 690,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      32
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      14,
+      25
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R03",
+   "group": "fill-rule shapes",
+   "title": "nested squares, same direction, nonzero",
+   "hash": "819587f5",
+   "non_white": 2500,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R04",
+   "group": "fill-rule shapes",
+   "title": "nested squares, same direction, evenodd",
+   "hash": "a51681b5",
+   "non_white": 2100,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R05",
+   "group": "fill-rule shapes",
+   "title": "nested squares, inner reversed, nonzero",
+   "hash": "a51681b5",
+   "non_white": 2100,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R06",
+   "group": "fill-rule shapes",
+   "title": "nested squares, inner reversed, evenodd",
+   "hash": "a51681b5",
+   "non_white": 2100,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R07",
+   "group": "fill-rule shapes",
+   "title": "overlapping squares in one path, evenodd",
+   "hash": "49d71985",
+   "non_white": 1600,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      15,
+      15
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R08",
+   "group": "fill-rule shapes",
+   "title": "overlapping squares in one path, nonzero",
+   "hash": "75de2f75",
+   "non_white": 1700,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    },
+    {
+     "at": [
+      15,
+      15
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R09",
+   "group": "fill-rule shapes",
+   "title": "polygon star, evenodd",
+   "hash": "f2750305",
+   "non_white": 690,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      32
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      14,
+      25
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R10",
+   "group": "fill-rule shapes",
+   "title": "polyline star (open), evenodd",
+   "hash": "f2750305",
+   "non_white": 690,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      32
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      14,
+      25
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R11",
+   "group": "fill-rule shapes",
+   "title": "polyline star (open), nonzero",
+   "hash": "dd4cdfdd",
+   "non_white": 924,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      32
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    },
+    {
+     "at": [
+      14,
+      25
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R12",
+   "group": "fill-rule shapes",
+   "title": "inherited from <g>",
+   "hash": "a51681b5",
+   "non_white": 2100,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R13",
+   "group": "fill-rule shapes",
+   "title": "style beats presentation attribute",
+   "hash": "819587f5",
+   "non_white": 2500,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R14",
+   "group": "fill-rule shapes",
+   "title": "inherited through <use>",
+   "hash": "a51681b5",
+   "non_white": 2100,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "R15",
+   "group": "fill-rule shapes",
+   "title": "clip-rule does not affect fill",
+   "hash": "819587f5",
+   "non_white": 2500,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    },
+    {
+     "at": [
+      10,
+      10
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O01",
+   "group": "fill-opacity",
+   "title": "fill-opacity 0.5",
+   "hash": "e995cf85",
+   "non_white": 3600,
+   "dominant": "pink50",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "pink50",
+     "got": "pink50",
+     "rgb": "#ff7f7f"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O02",
+   "group": "fill-opacity",
+   "title": "rgba alpha 0.5 times fill-opacity 0.5",
+   "hash": "df327905",
+   "non_white": 3600,
+   "dominant": "pink25",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "pink25",
+     "got": "pink25",
+     "rgb": "#ffbfbf"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O03",
+   "group": "fill-opacity",
+   "title": "fill-opacity 50%",
+   "hash": "e995cf85",
+   "non_white": 3600,
+   "dominant": "pink50",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "pink50",
+     "got": "pink50",
+     "rgb": "#ff7f7f"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O04",
+   "group": "fill-opacity",
+   "title": "fill-opacity 2 (clamped)",
+   "hash": "e101b5a5",
+   "non_white": 3600,
+   "dominant": "red",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "red",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O05",
+   "group": "fill-opacity",
+   "title": "fill-opacity -1 (clamped)",
+   "hash": "76239e85",
+   "non_white": 0,
+   "dominant": "none",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O06",
+   "group": "fill-opacity",
+   "title": "fill transparent",
+   "hash": "76239e85",
+   "non_white": 0,
+   "dominant": "none",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O07",
+   "group": "fill-opacity",
+   "title": "fill-opacity inherited from <g>",
+   "hash": "e995cf85",
+   "non_white": 3600,
+   "dominant": "pink50",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "pink50",
+     "got": "pink50",
+     "rgb": "#ff7f7f"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O08",
+   "group": "fill-opacity",
+   "title": "fill-opacity 0.5 on a gradient",
+   "hash": "e995cf85",
+   "non_white": 3600,
+   "dominant": "pink50",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "pink50",
+     "got": "pink50",
+     "rgb": "#ff7f7f"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "O09",
+   "group": "fill-opacity",
+   "title": "stop-opacity 0.5 times fill-opacity 0.5",
+   "hash": "df327905",
+   "non_white": 3600,
+   "dominant": "pink25",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "pink25",
+     "got": "pink25",
+     "rgb": "#ffbfbf"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "S01",
+   "group": "paint fallback",
+   "title": "missing reference, red fallback",
+   "hash": "e101b5a5",
+   "non_white": 3600,
+   "dominant": "red",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "red",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "S02",
+   "group": "paint fallback",
+   "title": "missing reference, none fallback",
+   "hash": "76239e85",
+   "non_white": 0,
+   "dominant": "none",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "S03",
+   "group": "paint fallback",
+   "title": "missing reference, no fallback",
+   "hash": "76239e85",
+   "non_white": 0,
+   "dominant": "none",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "S04",
+   "group": "paint fallback",
+   "title": "reference to a <rect>, red fallback",
+   "hash": "e101b5a5",
+   "non_white": 3600,
+   "dominant": "red",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "red",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "S05",
+   "group": "paint fallback",
+   "title": "reference to a <rect>, no fallback",
+   "hash": "76239e85",
+   "non_white": 0,
+   "dominant": "none",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "S06",
+   "group": "paint fallback",
+   "title": "gradient with no stops, red fallback",
+   "hash": "76239e85",
+   "non_white": 0,
+   "dominant": "none",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "S07",
+   "group": "paint fallback",
+   "title": "gradient with one stop",
+   "hash": "44d19445",
+   "non_white": 3600,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "S08",
+   "group": "paint fallback",
+   "title": "currentcolor",
+   "hash": "44d19445",
+   "non_white": 3600,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "C01",
+   "group": "context paint",
+   "title": "marker, context-fill",
+   "hash": "610a4e45",
+   "non_white": 608,
+   "dominant": "black",
+   "samples": [
+    {
+     "at": [
+      10,
+      24
+     ],
+     "expect": "green",
+     "got": "black",
+     "rgb": "#000000"
+    },
+    {
+     "at": [
+      50,
+      24
+     ],
+     "expect": "green",
+     "got": "black",
+     "rgb": "#000000"
+    }
+   ],
+   "verdict": "differ"
+  },
+  {
+   "id": "C02",
+   "group": "context paint",
+   "title": "marker, context-stroke",
+   "hash": "610a4e45",
+   "non_white": 608,
+   "dominant": "black",
+   "samples": [
+    {
+     "at": [
+      10,
+      24
+     ],
+     "expect": "blue",
+     "got": "black",
+     "rgb": "#000000"
+    },
+    {
+     "at": [
+      50,
+      24
+     ],
+     "expect": "blue",
+     "got": "black",
+     "rgb": "#000000"
+    }
+   ],
+   "verdict": "differ"
+  },
+  {
+   "id": "C03",
+   "group": "context paint",
+   "title": "marker, context-fill with a user-space gradient",
+   "hash": "610a4e45",
+   "non_white": 608,
+   "dominant": "black",
+   "samples": [
+    {
+     "at": [
+      10,
+      24
+     ],
+     "expect": "red",
+     "got": "black",
+     "rgb": "#000000"
+    },
+    {
+     "at": [
+      50,
+      24
+     ],
+     "expect": "green",
+     "got": "black",
+     "rgb": "#000000"
+    }
+   ],
+   "verdict": "differ"
+  },
+  {
+   "id": "C04",
+   "group": "context paint",
+   "title": "use, context-fill (cannot tell)",
+   "hash": "e8d7fb85",
+   "non_white": 1600,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "match"
+  },
+  {
+   "id": "C05",
+   "group": "context paint",
+   "title": "use, context-fill (tells)",
+   "hash": "061add05",
+   "non_white": 1600,
+   "dominant": "red",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "verdict": "differ"
+  },
+  {
+   "id": "C06",
+   "group": "context paint",
+   "title": "use, context-stroke as fill",
+   "hash": "735add3d",
+   "non_white": 1760,
+   "dominant": "red",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "blue",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "verdict": "differ"
+  },
+  {
+   "id": "C07",
+   "group": "context paint",
+   "title": "use, context-fill with a bounding-box gradient",
+   "hash": "92c34045",
+   "non_white": 2000,
+   "dominant": "gold",
+   "samples": [
+    {
+     "at": [
+      25,
+      30
+     ],
+     "expect": "red",
+     "got": "gold",
+     "rgb": "#ffd700"
+    },
+    {
+     "at": [
+      35,
+      30
+     ],
+     "expect": "green",
+     "got": "gold",
+     "rgb": "#ffd700"
+    }
+   ],
+   "verdict": "differ"
+  },
+  {
+   "id": "C08",
+   "group": "context paint",
+   "title": "no context element",
+   "hash": "e8d7fb85",
+   "non_white": 1600,
+   "dominant": "green",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "verdict": "differ"
+  },
+  {
+   "id": "C09",
+   "group": "context paint",
+   "title": "recursive: marker on a path inside a use",
+   "hash": "930d3b85",
+   "non_white": 384,
+   "dominant": "black",
+   "samples": [
+    {
+     "at": [
+      50,
+      24
+     ],
+     "expect": "green",
+     "got": "black",
+     "rgb": "#000000"
+    }
+   ],
+   "verdict": "differ"
+  },
+  {
+   "id": "C10",
+   "group": "context paint",
+   "title": "text inside a use, context-fill",
+   "hash": "9e4aa31d",
+   "non_white": 899,
+   "dominant": "red",
+   "dominant_expect": "green",
+   "verdict": "differ"
+  }
+ ],
+ "text_fill_rule": [
+  {
+   "id": "T00a",
+   "title": "first o only (overlap control)",
+   "hash": "613c5380",
+   "non_white": 522
+  },
+  {
+   "id": "T00b",
+   "title": "second o only (overlap control)",
+   "hash": "7f471250",
+   "non_white": 522
+  },
+  {
+   "id": "T1n",
+   "title": "solid fill, nonzero",
+   "hash": "994614f7",
+   "non_white": 887
+  },
+  {
+   "id": "T1e",
+   "title": "solid fill, evenodd",
+   "hash": "994614f7",
+   "non_white": 887,
+   "twin": "T1n",
+   "pixels_different_from_twin": 0,
+   "fill_rule_applied": false,
+   "verdict": "info"
+  },
+  {
+   "id": "T2n",
+   "title": "fill-opacity 0.99, nonzero",
+   "hash": "46d94d45",
+   "non_white": 887
+  },
+  {
+   "id": "T2e",
+   "title": "fill-opacity 0.99, evenodd",
+   "hash": "46d94d45",
+   "non_white": 887,
+   "twin": "T2n",
+   "pixels_different_from_twin": 0,
+   "fill_rule_applied": false,
+   "verdict": "info"
+  },
+  {
+   "id": "T3n",
+   "title": "gradient fill, nonzero",
+   "hash": "41012869",
+   "non_white": 884
+  },
+  {
+   "id": "T3e",
+   "title": "gradient fill, evenodd",
+   "hash": "41012869",
+   "non_white": 884,
+   "twin": "T3n",
+   "pixels_different_from_twin": 0,
+   "fill_rule_applied": false,
+   "verdict": "info"
+  },
+  {
+   "id": "T4n",
+   "title": "with a stroke, nonzero",
+   "hash": "0d2ebcc9",
+   "non_white": 941
+  },
+  {
+   "id": "T4e",
+   "title": "with a stroke, evenodd",
+   "hash": "0d2ebcc9",
+   "non_white": 941,
+   "twin": "T4n",
+   "pixels_different_from_twin": 0,
+   "fill_rule_applied": false,
+   "verdict": "info"
+  },
+  {
+   "id": "T00c",
+   "title": "one element: first o only (overlap control)",
+   "hash": "613c5380",
+   "non_white": 522
+  },
+  {
+   "id": "T00d",
+   "title": "one element: second o only (overlap control)",
+   "hash": "7f471250",
+   "non_white": 522
+  },
+  {
+   "id": "T5n",
+   "title": "one element, solid fill, nonzero",
+   "hash": "994614f7",
+   "non_white": 887
+  },
+  {
+   "id": "T5e",
+   "title": "one element, solid fill, evenodd",
+   "hash": "994614f7",
+   "non_white": 887,
+   "twin": "T5n",
+   "pixels_different_from_twin": 0,
+   "fill_rule_applied": false,
+   "verdict": "info"
+  },
+  {
+   "id": "T6n",
+   "title": "one element, fill-opacity 0.99, nonzero",
+   "hash": "46d94d45",
+   "non_white": 887
+  },
+  {
+   "id": "T6e",
+   "title": "one element, fill-opacity 0.99, evenodd",
+   "hash": "46d94d45",
+   "non_white": 887,
+   "twin": "T6n",
+   "pixels_different_from_twin": 0,
+   "fill_rule_applied": false,
+   "verdict": "info"
+  },
+  {
+   "id": "T7n",
+   "title": "one element, gradient fill, nonzero",
+   "hash": "41012869",
+   "non_white": 884
+  },
+  {
+   "id": "T7e",
+   "title": "one element, gradient fill, evenodd",
+   "hash": "41012869",
+   "non_white": 884,
+   "twin": "T7n",
+   "pixels_different_from_twin": 0,
+   "fill_rule_applied": false,
+   "verdict": "info"
+  },
+  {
+   "id": "T8n",
+   "title": "one element, with a stroke, nonzero",
+   "hash": "0d2ebcc9",
+   "non_white": 941
+  },
+  {
+   "id": "T8e",
+   "title": "one element, with a stroke, evenodd",
+   "hash": "0d2ebcc9",
+   "non_white": 941,
+   "twin": "T8n",
+   "pixels_different_from_twin": 0,
+   "fill_rule_applied": false,
+   "verdict": "info"
+  }
+ ],
+ "dom": [
+  {
+   "id": "D01",
+   "title": "star, evenodd, centre",
+   "got": false,
+   "expect": false,
+   "verdict": "match"
+  },
+  {
+   "id": "D02",
+   "title": "star, nonzero, centre",
+   "got": true,
+   "expect": true,
+   "verdict": "match"
+  },
+  {
+   "id": "D03",
+   "title": "fill-rule changed after layout",
+   "got": false,
+   "expect": false,
+   "verdict": "match"
+  },
+  {
+   "id": "D04",
+   "title": "fill-rule from the style attribute",
+   "got": false,
+   "expect": false,
+   "verdict": "match"
+  },
+  {
+   "id": "D05",
+   "title": "fill-rule inherited from <g>",
+   "got": false,
+   "expect": false,
+   "verdict": "match"
+  },
+  {
+   "id": "D06",
+   "title": "open polyline, evenodd: [centre, arm]",
+   "got": [
+    false,
+    true
+   ],
+   "expect": [
+    false,
+    true
+   ],
+   "verdict": "match"
+  }
+ ],
+ "animation": [
+  {
+   "id": "A01",
+   "title": "CSS red to url() at 40%",
+   "samples": [
+    {
+     "at": [
+      45,
+      30
+     ],
+     "expect": "red",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "computed": "rgb(255, 0, 0)",
+   "computed_expect": "rgb(255, 0, 0)",
+   "verdict": "match"
+  },
+  {
+   "id": "A02",
+   "title": "CSS red to url() at 60%",
+   "samples": [
+    {
+     "at": [
+      15,
+      30
+     ],
+     "expect": "red",
+     "got": "red",
+     "rgb": "#ff0000"
+    },
+    {
+     "at": [
+      45,
+      30
+     ],
+     "expect": "green",
+     "got": "green",
+     "rgb": "#008000"
+    }
+   ],
+   "computed": "url(\"#g\")",
+   "computed_expect": "url(...)",
+   "verdict": "match"
+  },
+  {
+   "id": "A03",
+   "title": "CSS red to blue at 50%",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "purple",
+     "got": "purple",
+     "rgb": "#800080"
+    }
+   ],
+   "computed": "rgb(128, 0, 128)",
+   "computed_expect": "rgb(128, 0, 128) +/-2",
+   "verdict": "match"
+  },
+  {
+   "id": "A04",
+   "title": "CSS red to none at 40%",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "red",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "computed": "rgb(255, 0, 0)",
+   "computed_expect": "rgb(255, 0, 0)",
+   "verdict": "match"
+  },
+  {
+   "id": "A05",
+   "title": "CSS red to none at 60%",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "white",
+     "rgb": "#ffffff"
+    }
+   ],
+   "computed": "none",
+   "computed_expect": "none",
+   "verdict": "match"
+  },
+  {
+   "id": "A06",
+   "title": "SMIL red to url() at 4s of 10s",
+   "computed": "rgb(255, 0, 0)",
+   "computed_expect": "rgb(255, 0, 0)",
+   "verdict": "match"
+  },
+  {
+   "id": "A07",
+   "title": "SMIL red to url() at 6s of 10s",
+   "computed": "rgb(255, 0, 0)",
+   "computed_expect": "url(...)",
+   "verdict": "differ"
+  },
+  {
+   "id": "A08",
+   "title": "SMIL red to blue at 5s of 10s",
+   "computed": "rgb(128, 0, 128)",
+   "computed_expect": "rgb(128, 0, 128) +/-2",
+   "verdict": "match"
+  },
+  {
+   "id": "A09",
+   "title": "SMIL <set> fill to url()",
+   "samples": [
+    {
+     "at": [
+      15,
+      30
+     ],
+     "expect": "red",
+     "got": "red",
+     "rgb": "#ff0000"
+    },
+    {
+     "at": [
+      45,
+      30
+     ],
+     "expect": "green",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "computed": "rgb(255, 0, 0)",
+   "computed_expect": "url(\"#g\")",
+   "verdict": "differ"
+  },
+  {
+   "id": "A10",
+   "title": "SMIL <set> fill to none",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "white",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "computed": "rgb(255, 0, 0)",
+   "computed_expect": "none",
+   "verdict": "differ"
+  },
+  {
+   "id": "A11",
+   "title": "SMIL <set> fill to blue (control for A09, A10)",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "blue",
+     "got": "blue",
+     "rgb": "#0000ff"
+    }
+   ],
+   "computed": "rgb(0, 0, 255)",
+   "computed_expect": "rgb(0, 0, 255)",
+   "verdict": "match"
+  },
+  {
+   "id": "A12",
+   "title": "SMIL <set> fill to context-fill inside a use (pixels only: the shadow-tree rect cannot be read from script)",
+   "samples": [
+    {
+     "at": [
+      30,
+      30
+     ],
+     "expect": "green",
+     "got": "red",
+     "rgb": "#ff0000"
+    }
+   ],
+   "computed": "n/a",
+   "computed_expect": "n/a",
+   "verdict": "differ"
+  }
+ ],
+ "parsing": [
+  {
+   "property": "fill",
+   "value": "context-fill",
+   "attribute_computed": "rgb(0, 0, 255)",
+   "attribute_expect": "context-fill",
+   "attribute_verdict": "differ",
+   "style_computed": "rgb(0, 0, 255)",
+   "style_expect": "context-fill",
+   "style_verdict": "differ",
+   "css_supports": false,
+   "verdict": "differ"
+  },
+  {
+   "property": "fill",
+   "value": "context-stroke",
+   "attribute_computed": "rgb(0, 0, 255)",
+   "attribute_expect": "context-stroke",
+   "attribute_verdict": "differ",
+   "style_computed": "rgb(0, 0, 255)",
+   "style_expect": "context-stroke",
+   "style_verdict": "differ",
+   "css_supports": false,
+   "verdict": "differ"
+  },
+  {
+   "property": "fill",
+   "value": "transparent",
+   "attribute_computed": "rgba(0, 0, 0, 0)",
+   "attribute_expect": "rgba(0, 0, 0, 0)",
+   "attribute_verdict": "match",
+   "style_computed": "rgba(0, 0, 0, 0)",
+   "style_expect": "rgba(0, 0, 0, 0)",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill",
+   "value": "currentcolor",
+   "attribute_computed": "rgb(0, 128, 0)",
+   "attribute_expect": "rgb(0, 128, 0)",
+   "attribute_verdict": "match",
+   "style_computed": "rgb(0, 128, 0)",
+   "style_expect": "rgb(0, 128, 0)",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill",
+   "value": "url(#g)",
+   "attribute_computed": "url(\"#g\")",
+   "attribute_expect": "url(\"#g\")",
+   "attribute_verdict": "match",
+   "style_computed": "url(\"#g\")",
+   "style_expect": "url(\"#g\")",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill",
+   "value": "url(#g) none",
+   "attribute_computed": "url(\"#g\") none",
+   "attribute_expect": "url(\"#g\") none",
+   "attribute_verdict": "match",
+   "style_computed": "url(\"#g\") none",
+   "style_expect": "url(\"#g\") none",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill",
+   "value": "url(#g) red",
+   "attribute_computed": "url(\"#g\") rgb(255, 0, 0)",
+   "attribute_expect": "url(\"#g\") rgb(255, 0, 0)",
+   "attribute_verdict": "match",
+   "style_computed": "url(\"#g\") rgb(255, 0, 0)",
+   "style_expect": "url(\"#g\") rgb(255, 0, 0)",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill",
+   "value": "context-fill red",
+   "attribute_computed": "rgb(0, 0, 255)",
+   "attribute_expect": "rgb(0, 0, 255)",
+   "attribute_verdict": "match",
+   "style_computed": "rgb(0, 0, 255)",
+   "style_expect": "rgb(0, 0, 255)",
+   "style_verdict": "match",
+   "css_supports": false,
+   "verdict": "match"
+  },
+  {
+   "property": "fill",
+   "value": "url(#g) context-fill",
+   "attribute_computed": "rgb(0, 0, 255)",
+   "attribute_expect": "rgb(0, 0, 255)",
+   "attribute_verdict": "match",
+   "style_computed": "rgb(0, 0, 255)",
+   "style_expect": "rgb(0, 0, 255)",
+   "style_verdict": "match",
+   "css_supports": false,
+   "verdict": "match"
+  },
+  {
+   "property": "fill",
+   "value": "red !important",
+   "attribute_computed": "rgb(0, 0, 255)",
+   "attribute_expect": "rgb(0, 0, 255)",
+   "attribute_verdict": "match",
+   "style_computed": "rgb(255, 0, 0)",
+   "style_expect": "rgb(255, 0, 0)",
+   "style_verdict": "match",
+   "css_supports": false,
+   "verdict": "match"
+  },
+  {
+   "property": "fill",
+   "value": "inherit",
+   "attribute_computed": "rgb(0, 0, 255)",
+   "attribute_expect": "(spec silent)",
+   "attribute_verdict": "info",
+   "style_computed": "rgb(0, 0, 255)",
+   "style_expect": "rgb(0, 0, 255)",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "info"
+  },
+  {
+   "property": "fill",
+   "value": "initial",
+   "attribute_computed": "rgb(0, 0, 0)",
+   "attribute_expect": "(spec silent)",
+   "attribute_verdict": "info",
+   "style_computed": "rgb(0, 0, 0)",
+   "style_expect": "rgb(0, 0, 0)",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "info"
+  },
+  {
+   "property": "fill-rule",
+   "value": "nonzero",
+   "attribute_computed": "nonzero",
+   "attribute_expect": "nonzero",
+   "attribute_verdict": "match",
+   "style_computed": "nonzero",
+   "style_expect": "nonzero",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-rule",
+   "value": "NONZERO",
+   "attribute_computed": "nonzero",
+   "attribute_expect": "nonzero",
+   "attribute_verdict": "match",
+   "style_computed": "nonzero",
+   "style_expect": "nonzero",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-rule",
+   "value": "non-zero",
+   "attribute_computed": "evenodd",
+   "attribute_expect": "evenodd",
+   "attribute_verdict": "match",
+   "style_computed": "evenodd",
+   "style_expect": "evenodd",
+   "style_verdict": "match",
+   "css_supports": false,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-rule",
+   "value": "nonzero !important",
+   "attribute_computed": "evenodd",
+   "attribute_expect": "evenodd",
+   "attribute_verdict": "match",
+   "style_computed": "nonzero",
+   "style_expect": "nonzero",
+   "style_verdict": "match",
+   "css_supports": false,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-rule",
+   "value": "initial",
+   "attribute_computed": "nonzero",
+   "attribute_expect": "(spec silent)",
+   "attribute_verdict": "info",
+   "style_computed": "nonzero",
+   "style_expect": "nonzero",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "info"
+  },
+  {
+   "property": "fill-opacity",
+   "value": "0.5",
+   "attribute_computed": "0.5",
+   "attribute_expect": "0.5",
+   "attribute_verdict": "match",
+   "style_computed": "0.5",
+   "style_expect": "0.5",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-opacity",
+   "value": "50%",
+   "attribute_computed": "0.5",
+   "attribute_expect": "0.5",
+   "attribute_verdict": "match",
+   "style_computed": "0.5",
+   "style_expect": "0.5",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-opacity",
+   "value": "2",
+   "attribute_computed": "1",
+   "attribute_expect": "1",
+   "attribute_verdict": "match",
+   "style_computed": "1",
+   "style_expect": "1",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-opacity",
+   "value": "-1",
+   "attribute_computed": "0",
+   "attribute_expect": "0",
+   "attribute_verdict": "match",
+   "style_computed": "0",
+   "style_expect": "0",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-opacity",
+   "value": "150%",
+   "attribute_computed": "1",
+   "attribute_expect": "1",
+   "attribute_verdict": "match",
+   "style_computed": "1",
+   "style_expect": "1",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-opacity",
+   "value": "calc(0.25 + 0.25)",
+   "attribute_computed": "0.5",
+   "attribute_expect": "0.5",
+   "attribute_verdict": "match",
+   "style_computed": "0.5",
+   "style_expect": "0.5",
+   "style_verdict": "match",
+   "css_supports": true,
+   "verdict": "match"
+  },
+  {
+   "property": "fill-opacity",
+   "value": "0.5px",
+   "attribute_computed": "0.25",
+   "attribute_expect": "0.25",
+   "attribute_verdict": "match",
+   "style_computed": "0.25",
+   "style_expect": "0.25",
+   "style_verdict": "match",
+   "css_supports": false,
+   "verdict": "match"
+  }
+ ],
+ "text_overlap_pixels": 157,
+ "text_overlap_pixels_one_element": 157,
+ "text_prediction": "Spec contested (svgwg#820): painting.html#FillRuleProperty says it applies to text, text.html says it does not. Measured 2026-12-02 with probe v1 (T1 to T4, glyphs in two elements): Chrome 160, Firefox 163, Safari 27.0 never apply it. T5 to T8 (glyphs in one element) are the stronger test: Inkscape and Ladybird would cut a hole there (derived from source), and so would Firefox if it fills one element's glyphs as one path when it draws text as a path (SVGTextFrame::ShouldRenderAsPath: gradient, fill-opacity below 1, stroke).",
+ "raf_status": "all 18 waits got animation frames",
+ "differ_ids": [
+  "C01",
+  "C02",
+  "C03",
+  "C05",
+  "C06",
+  "C07",
+  "C08",
+  "C09",
+  "C10",
+  "A07",
+  "A09",
+  "A10",
+  "A12",
+  "fill: context-fill",
+  "fill: context-stroke"
+ ]
+}

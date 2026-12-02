@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Probe: fill and fill-rule, cross-engine differences</title>
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/painting.html#SpecifyingPaint">
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/painting.html#FillProperty">
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/painting.html#FillRuleProperty">
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/painting.html#FillOpacityProperty">
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/painting.html#context-paint">
+<!--
+  Probe for svgwg#820 (rows T1 to T8: fill-rule on text) and, more widely,
+  for where Chrome, Firefox and Safari differ on fill, fill-rule,
+  fill-opacity and context paint, so we know which WPT tests are worth
+  writing.
+
+  How it measures.
+   - Rendering cases: every case is one small standalone SVG. It is shown
+     twice: inline (for the eye) and as an <img> drawn into a canvas over
+     white. The page reads the canvas pixels at named points and names the
+     colour it finds (white, green, red...). That is the measurement.
+     Caveat: the pixels come from the SVG-as-image rendering mode, not from
+     the inline copy. Same painting code in all three engines, but if the
+     inline copy looks different from the canvas copy, say so: that is a
+     finding of its own.
+   - fill-rule on text: compared as twins. The evenodd image is compared with
+     its nonzero twin. Different pixels means the engine applied fill-rule to
+     the text. SVG 2 contradicts itself here (svgwg#820), so these rows are
+     "info", not pass or fail.
+   - Parsing, isPointInFill and animation: read from the DOM of the inline
+     copy (getComputedStyle, CSS.supports, isPointInFill).
+
+  Controls, expected values written before any run:
+   - CTL_paint: a green rect samples green. MUST be green, or the pixel
+     reading is broken.
+   - CTL_blank: an empty SVG samples white. Positive blank control, so a
+     "white" result elsewhere is a measurement.
+   - CTL_must_change: R01 (star, nonzero) and R02 (star, evenodd) MUST give
+     different images.
+   - CTL_must_not_change: a rect with fill-rule evenodd MUST give the same
+     image as CTL_paint (a rect has no crossing edges).
+   - CTL_dup: R02 rendered twice MUST give the same image (determinism).
+   - CTL_text_overlap: the two "o" glyphs of the text rows MUST overlap,
+     otherwise the text rows cannot show anything.
+
+  Do not infer:
+   - A "green" on C04 is not support for context-fill: that row passes
+     whether the keyword is supported or dropped (see its note). C05 is the
+     row that tells.
+   - Text rows depend on the installed Helvetica or Arial. The twin method
+     makes the verdict independent of exact glyph shapes, but not of the
+     glyphs overlapping, which CTL_text_overlap checks.
+
+  Inline copies: ids are rewritten with a per-case prefix (id="g" becomes
+  id="pR01-g") because all inline SVGs share one document and would otherwise
+  resolve url(#g) to the first #g on the page. The prefix is an internal
+  detail an author would not write, so the code shown beside each case is
+  the unprefixed markup, which is also exactly what the <img> copy renders.
+-->
+<style>
+ body { font: 13px/1.45 -apple-system, system-ui, sans-serif; margin: 1.5rem; max-width: 92rem; }
+ table { border-collapse: collapse; margin: .6rem 0 1.2rem; font-size: 12px; }
+ th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; vertical-align: top; }
+ th { background: #eee; }
+ .match { color: #060; font-weight: 700; }
+ .differ { color: #a00; font-weight: 700; }
+ .info { color: #05a; font-weight: 700; }
+ pre { background: #f5f5f5; padding: .6rem; overflow-x: auto; font-size: 11px; }
+ pre.markup { margin: 0; padding: 3px 6px; font: 10px/1.3 ui-monospace, monospace; white-space: pre-wrap; max-width: 34rem; }
+ h2 { font-size: 15px; margin-top: 1.6rem; }
+ canvas { image-rendering: pixelated; border: 1px solid #ccc; }
+ .inline svg { border: 1px solid #ccc; }
+ .small { font-size: 11px; color: #444; }
+ #parse-host { position: absolute; left: -9999px; top: 0; }
+</style>
+
+<h1>fill, fill-rule, fill-opacity: cross-engine probe</h1>
+<p>Each row shows the code, the inline rendering, the image rendering read by the probe (shown at 2x), and what the probe measured. Expected values come from SVG 2 <a href="https://w3c.github.io/svgwg/svg2-draft/painting.html">Painting</a> and were written before any run. The WPT column says which existing test covers the case, as of web-platform-tests a812f468ca (2026-12-02).</p>
+<p id="status">running…</p>
+<div id="out"></div>
+<svg id="parse-host" width="0" height="0" xmlns="http://www.w3.org/2000/svg"></svg>
+<h2>JSON payload</h2>
+<pre id="json">…</pre>
+
+<script>
+'use strict';
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+// ---------------------------------------------------------------------------
+// Shared geometry. Interpolated into the markup, so the code shown beside a
+// case is the code that runs.
+// ---------------------------------------------------------------------------
+// Five-pointed star drawn as one self-crossing path. The centre pentagon has
+// winding number 2: filled under nonzero, a hole under evenodd. (30,32) is
+// inside that pentagon; (14,25) is inside the left arm (winding number 1,
+// filled under both rules).
+const STAR_D = 'M30,4 L45,54 L4,22 L56,22 L15,54 Z';
+const STAR_PTS = '30,4 45,54 4,22 56,22 15,54';
+// Square inside a square, both drawn clockwise.
+const NEST_SAME = 'M5,5 h50 v50 h-50 z M20,20 h20 v20 h-20 z';
+// Square inside a square, inner one drawn the other way round.
+const NEST_REV = 'M5,5 h50 v50 h-50 z M20,20 v20 h20 v-20 z';
+// Two overlapping squares in one path, same direction. Overlap is 25..35.
+const OVERLAP = 'M5,5 h30 v30 h-30 z M25,25 h30 v30 h-30 z';
+const LINE = 'M10,30 L50,30';
+const FONT = 'font-family="Helvetica, Arial, sans-serif" font-weight="bold"';
+
+// Hard-stop gradient: red on the left half of the box, green on the right.
+const GRAD_BBOX = (id) => `<linearGradient id="${id}"><stop offset="0.5" stop-color="red"/><stop offset="0.5" stop-color="green"/></linearGradient>`;
+// Same split, but in user space, across x = 0..60.
+const GRAD_USER = (id) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="0"><stop offset="0.5" stop-color="red"/><stop offset="0.5" stop-color="green"/></linearGradient>`;
+const MARKER = (id, paint) => `<marker id="${id}" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="8" overflow="visible"><rect width="16" height="16" fill="${paint}"/></marker>`;
+
+const wrap = (body, w = 60, h = 60) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+
+// Sample points used across the shape rows.
+const CENTRE = [30, 32], ARM = [14, 25], HOLE = [30, 30], RING = [10, 10], SINGLE = [15, 15];
+const ML = [10, 24], MR = [50, 24];   // inside the start and end markers, clear of the stroke
+
+// ---------------------------------------------------------------------------
+// Rendering cases. samples: [[x, y], expected colour name]. dominant: the
+// most common non-white colour must be this name (used for text glyphs).
+// ---------------------------------------------------------------------------
+const RENDER = [
+  // Controls
+  { id: 'CTL_paint', group: 'control', title: 'green rect', svg: wrap('<rect x="10" y="10" width="40" height="40" fill="green"/>'),
+    samples: [[[30, 30], 'green']], spec: 'Pixel reading works.', wpt: '-' },
+  { id: 'CTL_blank', group: 'control', title: 'empty SVG', svg: wrap(''),
+    samples: [[[30, 30], 'white']], spec: 'Positive blank control.', wpt: '-' },
+  { id: 'CTL_rect_evenodd', group: 'control', title: 'rect, fill-rule evenodd', svg: wrap('<rect x="10" y="10" width="40" height="40" fill="green" fill-rule="evenodd"/>'),
+    samples: [[[30, 30], 'green']], spec: 'MUST be pixel-identical to CTL_paint: a rect has no crossing edges.', wpt: '-' },
+
+  // fill-rule on shapes
+  { id: 'R01', group: 'fill-rule shapes', title: 'star path, nonzero (initial)', svg: wrap(`<path d="${STAR_D}" fill="green"/>`),
+    samples: [[CENTRE, 'green'], [ARM, 'green']], spec: 'nonzero: centre has winding 2, so it is inside.', wpt: 'none (only svg/import/painting-fill-03-t-manual.svg, which is never run)' },
+  { id: 'R02', group: 'fill-rule shapes', title: 'star path, evenodd', svg: wrap(`<path d="${STAR_D}" fill="green" fill-rule="evenodd"/>`),
+    samples: [[CENTRE, 'white'], [ARM, 'green']], spec: 'evenodd: 2 crossings, so the centre is outside.', wpt: 'none' },
+  { id: 'CTL_dup', group: 'control', title: 'R02 again', svg: wrap(`<path d="${STAR_D}" fill="green" fill-rule="evenodd"/>`),
+    samples: [[CENTRE, 'white'], [ARM, 'green']], spec: 'MUST be pixel-identical to R02.', wpt: '-' },
+  { id: 'R03', group: 'fill-rule shapes', title: 'nested squares, same direction, nonzero', svg: wrap(`<path d="${NEST_SAME}" fill="green"/>`),
+    samples: [[HOLE, 'green'], [RING, 'green']], spec: 'nonzero: inner square has winding 2, filled.', wpt: 'none' },
+  { id: 'R04', group: 'fill-rule shapes', title: 'nested squares, same direction, evenodd', svg: wrap(`<path d="${NEST_SAME}" fill="green" fill-rule="evenodd"/>`),
+    samples: [[HOLE, 'white'], [RING, 'green']], spec: 'evenodd: hole.', wpt: 'none' },
+  { id: 'R05', group: 'fill-rule shapes', title: 'nested squares, inner reversed, nonzero', svg: wrap(`<path d="${NEST_REV}" fill="green"/>`),
+    samples: [[HOLE, 'white'], [RING, 'green']], spec: 'nonzero: +1 and -1 cancel, hole.', wpt: 'none' },
+  { id: 'R06', group: 'fill-rule shapes', title: 'nested squares, inner reversed, evenodd', svg: wrap(`<path d="${NEST_REV}" fill="green" fill-rule="evenodd"/>`),
+    samples: [[HOLE, 'white'], [RING, 'green']], spec: 'evenodd: hole (direction does not matter).', wpt: 'none' },
+  { id: 'R07', group: 'fill-rule shapes', title: 'overlapping squares in one path, evenodd', svg: wrap(`<path d="${OVERLAP}" fill="green" fill-rule="evenodd"/>`),
+    samples: [[HOLE, 'white'], [SINGLE, 'green']], spec: 'evenodd: overlap is outside.', wpt: 'none' },
+  { id: 'R08', group: 'fill-rule shapes', title: 'overlapping squares in one path, nonzero', svg: wrap(`<path d="${OVERLAP}" fill="green"/>`),
+    samples: [[HOLE, 'green'], [SINGLE, 'green']], spec: 'nonzero: overlap is inside.', wpt: 'none' },
+  { id: 'R09', group: 'fill-rule shapes', title: 'polygon star, evenodd', svg: wrap(`<polygon points="${STAR_PTS}" fill="green" fill-rule="evenodd"/>`),
+    samples: [[CENTRE, 'white'], [ARM, 'green']], spec: 'Same as R02 on polygon.', wpt: 'none' },
+  { id: 'R10', group: 'fill-rule shapes', title: 'polyline star (open), evenodd', svg: wrap(`<polyline points="${STAR_PTS}" fill="green" fill-rule="evenodd"/>`),
+    samples: [[CENTRE, 'white'], [ARM, 'green']], spec: 'Open subpaths are filled as if closed (painting.html#FillProperty), then evenodd.', wpt: 'none' },
+  { id: 'R11', group: 'fill-rule shapes', title: 'polyline star (open), nonzero', svg: wrap(`<polyline points="${STAR_PTS}" fill="green"/>`),
+    samples: [[CENTRE, 'green'], [ARM, 'green']], spec: 'Filled as if closed, nonzero.', wpt: 'none' },
+  { id: 'R12', group: 'fill-rule shapes', title: 'inherited from <g>', svg: wrap(`<g fill-rule="evenodd"><path d="${NEST_SAME}" fill="green"/></g>`),
+    samples: [[HOLE, 'white'], [RING, 'green']], spec: 'fill-rule is inherited.', wpt: 'parsing only (svg/painting/inheritance.svg checks computed value)' },
+  { id: 'R13', group: 'fill-rule shapes', title: 'style beats presentation attribute', svg: wrap(`<path d="${NEST_SAME}" fill="green" fill-rule="evenodd" style="fill-rule: nonzero"/>`),
+    samples: [[HOLE, 'green'], [RING, 'green']], spec: 'Presentation attributes lose to the style attribute.', wpt: 'none for fill-rule rendering' },
+  { id: 'R14', group: 'fill-rule shapes', title: 'inherited through <use>', svg: wrap(`<defs><path id="p" d="${NEST_SAME}" fill="green"/></defs><use href="#p" fill-rule="evenodd"/>`),
+    samples: [[HOLE, 'white'], [RING, 'green']], spec: 'The use shadow tree inherits from <use>.', wpt: 'none' },
+  { id: 'R15', group: 'fill-rule shapes', title: 'clip-rule does not affect fill', svg: wrap(`<path d="${NEST_SAME}" fill="green" clip-rule="evenodd"/>`),
+    samples: [[HOLE, 'green'], [RING, 'green']], spec: 'clip-rule applies only inside clipPath.', wpt: 'hit testing only (isPointInFill-01)' },
+
+  // fill-opacity
+  { id: 'O01', group: 'fill-opacity', title: 'fill-opacity 0.5', svg: wrap('<rect width="60" height="60" fill="red" fill-opacity="0.5"/>'),
+    samples: [[[30, 30], 'pink50']], spec: 'red at 50% over white = rgb(255,128,128).', wpt: 'none (parsing only)' },
+  { id: 'O02', group: 'fill-opacity', title: 'rgba alpha 0.5 times fill-opacity 0.5', svg: wrap('<rect width="60" height="60" fill="rgba(255,0,0,0.5)" fill-opacity="0.5"/>'),
+    samples: [[[30, 30], 'pink25']], spec: 'The two multiply: 25% red over white = rgb(255,191,191).', wpt: 'none' },
+  { id: 'O03', group: 'fill-opacity', title: 'fill-opacity 50%', svg: wrap('<rect width="60" height="60" fill="red" fill-opacity="50%"/>'),
+    samples: [[[30, 30], 'pink50']], spec: 'Percentage of the range 0 to 1.', wpt: 'parsing only (fill-opacity-valid.svg)' },
+  { id: 'O04', group: 'fill-opacity', title: 'fill-opacity 2 (clamped)', svg: wrap('<rect width="60" height="60" fill="red" fill-opacity="2"/>'),
+    samples: [[[30, 30], 'red']], spec: 'Clamped to 1.', wpt: 'parsing only' },
+  { id: 'O05', group: 'fill-opacity', title: 'fill-opacity -1 (clamped)', svg: wrap('<rect width="60" height="60" fill="red" fill-opacity="-1"/>'),
+    samples: [[[30, 30], 'white']], spec: 'Clamped to 0.', wpt: 'parsing only' },
+  { id: 'O06', group: 'fill-opacity', title: 'fill transparent', svg: wrap('<rect width="60" height="60" fill="transparent"/>'),
+    samples: [[[30, 30], 'white']], spec: 'transparent is a <color> with alpha 0.', wpt: 'none' },
+  { id: 'O07', group: 'fill-opacity', title: 'fill-opacity inherited from <g>', svg: wrap('<g fill-opacity="0.5"><rect width="60" height="60" fill="red"/></g>'),
+    samples: [[[30, 30], 'pink50']], spec: 'fill-opacity is inherited (not group opacity).', wpt: 'parsing only (inheritance.svg)' },
+  { id: 'O08', group: 'fill-opacity', title: 'fill-opacity 0.5 on a gradient', svg: wrap('<defs><linearGradient id="r"><stop stop-color="red"/></linearGradient></defs><rect width="60" height="60" fill="url(#r)" fill-opacity="0.5"/>'),
+    samples: [[[30, 30], 'pink50']], spec: 'Applies to paint servers too.', wpt: 'none' },
+  { id: 'O09', group: 'fill-opacity', title: 'stop-opacity 0.5 times fill-opacity 0.5', svg: wrap('<defs><linearGradient id="r"><stop stop-color="red" stop-opacity="0.5"/></linearGradient></defs><rect width="60" height="60" fill="url(#r)" fill-opacity="0.5"/>'),
+    samples: [[[30, 30], 'pink25']], spec: 'They multiply.', wpt: 'none' },
+
+  // paint values and fallback
+  { id: 'S01', group: 'paint fallback', title: 'missing reference, red fallback', svg: wrap('<rect width="60" height="60" fill="url(#missing) red"/>'),
+    samples: [[[30, 30], 'red']], spec: 'Fallback used.', wpt: 'svg/pservers/reftests/fill-fallback-currentcolor-2.svg (same idea)' },
+  { id: 'S02', group: 'paint fallback', title: 'missing reference, none fallback', svg: wrap('<rect width="60" height="60" fill="url(#missing) none"/>'),
+    samples: [[[30, 30], 'white']], spec: 'Fallback none.', wpt: 'svg/pservers/reftests/fill-fallback-none-2.svg' },
+  { id: 'S03', group: 'paint fallback', title: 'missing reference, no fallback', svg: wrap('<rect width="60" height="60" fill="url(#missing)"/>'),
+    samples: [[[30, 30], 'white']], spec: 'No paint is rendered for that layer.', wpt: 'svg/pservers/reftests/fill-fallback-invalid-uri.svg' },
+  { id: 'S04', group: 'paint fallback', title: 'reference to a <rect>, red fallback', svg: wrap('<defs><rect id="notps" width="1" height="1"/></defs><rect width="60" height="60" fill="url(#notps) red"/>'),
+    samples: [[[30, 30], 'red']], spec: 'Not a paint server, so invalid: fallback used.', wpt: 'none (fallback-none-3 uses a broken gradient, not a non-paint-server)' },
+  { id: 'S05', group: 'paint fallback', title: 'reference to a <rect>, no fallback', svg: wrap('<defs><rect id="notps" width="1" height="1"/></defs><rect width="60" height="60" fill="url(#notps)"/>'),
+    samples: [[[30, 30], 'white']], spec: 'Invalid, no fallback: no paint.', wpt: 'none' },
+  { id: 'S06', group: 'paint fallback', title: 'gradient with no stops, red fallback', svg: wrap('<defs><linearGradient id="z"/></defs><rect width="60" height="60" fill="url(#z) red"/>'),
+    samples: [[[30, 30], 'white']], spec: 'The reference is valid, so no fallback; no stops paints as none (pservers.html).', wpt: 'not found' },
+  { id: 'S07', group: 'paint fallback', title: 'gradient with one stop', svg: wrap('<defs><linearGradient id="o"><stop stop-color="green"/></linearGradient></defs><rect width="60" height="60" fill="url(#o)"/>'),
+    samples: [[[30, 30], 'green']], spec: 'One stop paints that colour solid.', wpt: 'not found' },
+  { id: 'S08', group: 'paint fallback', title: 'currentcolor', svg: wrap('<rect width="60" height="60" color="green" fill="currentcolor"/>'),
+    samples: [[[30, 30], 'green']], spec: 'Uses color.', wpt: 'svg/painting/currentColor-override-pserver-fill.svg and others' },
+
+  // context-fill / context-stroke
+  { id: 'C01', group: 'context paint', title: 'marker, context-fill', svg: wrap(`<defs>${MARKER('m', 'context-fill')}</defs><path d="${LINE}" fill="green" stroke="blue" stroke-width="4" marker-start="url(#m)" marker-end="url(#m)"/>`),
+    samples: [[ML, 'green'], [MR, 'green']], spec: 'Context element is the path: its fill.', wrong: 'black = keyword dropped, marker content falls back to the initial fill', wpt: 'svg/painting/reftests/paint-context-001.svg' },
+  { id: 'C02', group: 'context paint', title: 'marker, context-stroke', svg: wrap(`<defs>${MARKER('m', 'context-stroke')}</defs><path d="${LINE}" fill="green" stroke="blue" stroke-width="4" marker-start="url(#m)" marker-end="url(#m)"/>`),
+    samples: [[ML, 'blue'], [MR, 'blue']], spec: 'The path stroke.', wrong: 'black = keyword dropped', wpt: 'svg/painting/reftests/paint-context-001.svg' },
+  { id: 'C03', group: 'context paint', title: 'marker, context-fill with a user-space gradient', svg: wrap(`<defs>${GRAD_USER('gu')}${MARKER('m', 'context-fill')}</defs><path d="${LINE}" fill="url(#gu)" stroke="blue" stroke-width="4" marker-start="url(#m)" marker-end="url(#m)"/>`),
+    samples: [[ML, 'red'], [MR, 'green']], spec: 'Gradient uses the coordinate space of the context element, so it runs continuously from left marker (red) to right marker (green).', wrong: 'red on the right = gradient laid out in the marker\'s own space; black = keyword dropped', wpt: 'svg/painting/reftests/paint-context-006.svg (close)' },
+  { id: 'C04', group: 'context paint', title: 'use, context-fill (cannot tell)', svg: wrap('<defs><rect id="r" x="10" y="10" width="40" height="40" fill="context-fill"/></defs><use href="#r" fill="green"/>'),
+    samples: [[[30, 30], 'green']], spec: 'Context element is the use.', wrong: 'This row is green even when the keyword is dropped, because the rect then inherits green from the use. Shown to explain why some existing tests pass by accident.', wpt: 'the shape of paint-context-003 and 008' },
+  { id: 'C05', group: 'context paint', title: 'use, context-fill (tells)', svg: wrap('<defs><g id="grp" fill="red"><rect x="10" y="10" width="40" height="40" fill="context-fill"/></g></defs><use href="#grp" fill="green"/>'),
+    samples: [[[30, 30], 'green']], spec: 'Context element is the use: green. Inheritance would give red.', wrong: 'red = keyword dropped (inherits from the g)', wpt: 'svg/painting/reftests/paint-context-002.svg (close)' },
+  { id: 'C06', group: 'context paint', title: 'use, context-stroke as fill', svg: wrap('<defs><g id="grp" fill="red"><rect x="10" y="10" width="40" height="40" fill="context-stroke"/></g></defs><use href="#grp" stroke="blue"/>'),
+    samples: [[[30, 30], 'blue']], spec: 'The use stroke.', wrong: 'red = keyword dropped', wpt: 'svg/painting/reftests/paint-context-002.svg (close)' },
+  { id: 'C07', group: 'context paint', title: 'use, context-fill with a bounding-box gradient', svg: wrap(`<defs>${GRAD_BBOX('gb')}<g id="pair" fill="gold"><rect x="5" y="10" width="25" height="40" fill="context-fill"/><rect x="30" y="10" width="25" height="40" fill="context-fill"/></g></defs><use href="#pair" fill="url(#gb)"/>`),
+    samples: [[[25, 30], 'red'], [[35, 30], 'green']], spec: 'Bounding box is that of the context element (the use, x 5..55), so the colour changes once, at x = 30.', wrong: 'green then red = each rect used its own box; gold = keyword dropped', wpt: 'svg/painting/reftests/paint-context-004.svg / 008 (close)' },
+  { id: 'C08', group: 'context paint', title: 'no context element', svg: wrap('<g fill="green"><rect x="10" y="10" width="40" height="40" fill="context-fill"/></g>'),
+    samples: [[[30, 30], 'white']], spec: '"If there is no context element and these keywords are used, then no paint is applied."', wrong: 'green = keyword dropped (inherited); black = treated as initial', wpt: 'none' },
+  { id: 'C09', group: 'context paint', title: 'recursive: marker on a path inside a use', svg: wrap(`<defs>${MARKER('m', 'context-fill')}<g id="grp" fill="red"><path d="${LINE}" stroke="blue" stroke-width="4" fill="context-fill" marker-end="url(#m)"/></g></defs><use href="#grp" fill="green"/>`),
+    samples: [[MR, 'green']], spec: 'Marker takes the path fill, which is itself context-fill from the use: green ("contextual referencing is recursive").', wrong: 'red = path fill resolved by inheritance; black = keyword dropped in the marker', wpt: 'svg/painting/reftests/paint-context-001.svg uses a use inside a marker, the reverse nesting; this order: none' },
+  { id: 'C10', group: 'context paint', title: 'text inside a use, context-fill', svg: wrap(`<defs><g id="tg" fill="red"><text x="8" y="52" ${FONT} font-size="56" fill="context-fill">H</text></g></defs><use href="#tg" fill="green"/>`),
+    dominant: 'green', spec: 'Text content elements take context paint too.', wrong: 'red = keyword dropped', wpt: 'svg/text/reftests/text-context-fill.svg' },
+];
+
+// fill-rule on text: twins. Each evenodd row is compared with its nonzero twin.
+const TXT = (rule, attrs) => `<text x="10" y="46" ${FONT} font-size="48" fill-rule="${rule}" ${attrs}>o<tspan dx="-14">o</tspan></text>`;
+const TXT1 = (rule, attrs) => `<text x="10" y="46" ${FONT} font-size="48" letter-spacing="-14" fill-rule="${rule}" ${attrs}>oo</text>`;
+const TEXT = [
+  { id: 'T00a', title: 'first o only (overlap control)', svg: wrap(`<text x="10" y="46" ${FONT} font-size="48" fill="green">o<tspan dx="-14" fill="none">o</tspan></text>`, 80, 60) },
+  { id: 'T00b', title: 'second o only (overlap control)', svg: wrap(`<text x="10" y="46" ${FONT} font-size="48" fill="none">o<tspan dx="-14" fill="green">o</tspan></text>`, 80, 60) },
+  { id: 'T1n', title: 'solid fill, nonzero', svg: wrap(TXT('nonzero', 'fill="green"'), 80, 60) },
+  { id: 'T1e', twin: 'T1n', title: 'solid fill, evenodd', svg: wrap(TXT('evenodd', 'fill="green"'), 80, 60) },
+  { id: 'T2n', title: 'fill-opacity 0.99, nonzero', svg: wrap(TXT('nonzero', 'fill="green" fill-opacity="0.99"'), 80, 60) },
+  { id: 'T2e', twin: 'T2n', title: 'fill-opacity 0.99, evenodd', svg: wrap(TXT('evenodd', 'fill="green" fill-opacity="0.99"'), 80, 60) },
+  { id: 'T3n', title: 'gradient fill, nonzero', svg: wrap(`<defs><linearGradient id="tg"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="blue"/></linearGradient></defs>` + TXT('nonzero', 'fill="url(#tg)"'), 80, 60) },
+  { id: 'T3e', twin: 'T3n', title: 'gradient fill, evenodd', svg: wrap(`<defs><linearGradient id="tg"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="blue"/></linearGradient></defs>` + TXT('evenodd', 'fill="url(#tg)"'), 80, 60) },
+  { id: 'T4n', title: 'with a stroke, nonzero', svg: wrap(TXT('nonzero', 'fill="green" stroke="black" stroke-width="1"'), 80, 60) },
+  { id: 'T4e', twin: 'T4n', title: 'with a stroke, evenodd', svg: wrap(TXT('evenodd', 'fill="green" stroke="black" stroke-width="1"'), 80, 60) },
+  // Same question with both glyphs in ONE element (added in probe version 3).
+  // T1 to T4 put the second glyph in a <tspan>, and some renderers fill each
+  // element's glyphs as one outline, so overlap between two elements can never
+  // show a hole there (Inkscape drawing-text.cpp:694, Ladybird
+  // svg_formatting_context.rs:2826). Negative letter-spacing overlaps the two
+  // glyphs of one text node. The overlap controls T00c/T00d keep the same
+  // layout and hide one glyph with a fill="none" tspan.
+  { id: 'T00c', title: 'one element: first o only (overlap control)', svg: wrap(`<text x="10" y="46" ${FONT} font-size="48" letter-spacing="-14" fill="green">o<tspan fill="none">o</tspan></text>`, 80, 60) },
+  { id: 'T00d', title: 'one element: second o only (overlap control)', svg: wrap(`<text x="10" y="46" ${FONT} font-size="48" letter-spacing="-14" fill="none">o<tspan fill="green">o</tspan></text>`, 80, 60) },
+  { id: 'T5n', title: 'one element, solid fill, nonzero', svg: wrap(TXT1('nonzero', 'fill="green"'), 80, 60) },
+  { id: 'T5e', twin: 'T5n', title: 'one element, solid fill, evenodd', svg: wrap(TXT1('evenodd', 'fill="green"'), 80, 60) },
+  { id: 'T6n', title: 'one element, fill-opacity 0.99, nonzero', svg: wrap(TXT1('nonzero', 'fill="green" fill-opacity="0.99"'), 80, 60) },
+  { id: 'T6e', twin: 'T6n', title: 'one element, fill-opacity 0.99, evenodd', svg: wrap(TXT1('evenodd', 'fill="green" fill-opacity="0.99"'), 80, 60) },
+  { id: 'T7n', title: 'one element, gradient fill, nonzero', svg: wrap(`<defs><linearGradient id="tg"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="blue"/></linearGradient></defs>` + TXT1('nonzero', 'fill="url(#tg)"'), 80, 60) },
+  { id: 'T7e', twin: 'T7n', title: 'one element, gradient fill, evenodd', svg: wrap(`<defs><linearGradient id="tg"><stop offset="0" stop-color="green"/><stop offset="1" stop-color="blue"/></linearGradient></defs>` + TXT1('evenodd', 'fill="url(#tg)"'), 80, 60) },
+  { id: 'T8n', title: 'one element, with a stroke, nonzero', svg: wrap(TXT1('nonzero', 'fill="green" stroke="black" stroke-width="1"'), 80, 60) },
+  { id: 'T8e', twin: 'T8n', title: 'one element, with a stroke, evenodd', svg: wrap(TXT1('evenodd', 'fill="green" stroke="black" stroke-width="1"'), 80, 60) },
+];
+const TEXT_PREDICT = 'Spec contested (svgwg#820): painting.html#FillRuleProperty says it applies to text, text.html says it does not. Measured 2026-12-02 with probe v1 (T1 to T4, glyphs in two elements): Chrome 160, Firefox 163, Safari 27.0 never apply it. T5 to T8 (glyphs in one element) are the stronger test: Inkscape and Ladybird would cut a hole there (derived from source), and so would Firefox if it fills one element\'s glyphs as one path when it draws text as a path (SVGTextFrame::ShouldRenderAsPath: gradient, fill-opacity below 1, stroke).';
+
+// ---------------------------------------------------------------------------
+// isPointInFill cases (read from the inline copy).
+// ---------------------------------------------------------------------------
+const DOM = [
+  { id: 'D01', title: 'star, evenodd, centre', svg: wrap(`<path d="${STAR_D}" fill="green" fill-rule="evenodd"/>`),
+    run: (root) => root.querySelector('path').isPointInFill({ x: 30, y: 32 }), expect: false, wpt: 'svg/types/scripted/SVGGeometryElement.isPointInFill-01.svg (evenodd covered)' },
+  { id: 'D02', title: 'star, nonzero, centre', svg: wrap(`<path d="${STAR_D}" fill="green"/>`),
+    run: (root) => root.querySelector('path').isPointInFill({ x: 30, y: 32 }), expect: true, wpt: 'isPointInFill-01 (nonzero covered)' },
+  { id: 'D03', title: 'fill-rule changed after layout', svg: wrap(`<path d="${NEST_SAME}" fill="green"/>`),
+    run: (root) => {
+      const p = root.querySelector('path');
+      p.getBBox();
+      p.setAttribute('fill-rule', 'evenodd');
+      return p.isPointInFill({ x: 30, y: 30 });
+    }, expect: false, wpt: 'none' },
+  { id: 'D04', title: 'fill-rule from the style attribute', svg: wrap(`<path d="${NEST_SAME}" fill="green" style="fill-rule: evenodd"/>`),
+    run: (root) => root.querySelector('path').isPointInFill({ x: 30, y: 30 }), expect: false, wpt: 'none' },
+  { id: 'D05', title: 'fill-rule inherited from <g>', svg: wrap(`<g fill-rule="evenodd"><path d="${NEST_SAME}" fill="green"/></g>`),
+    run: (root) => root.querySelector('path').isPointInFill({ x: 30, y: 30 }), expect: false, wpt: 'none' },
+  { id: 'D06', title: 'open polyline, evenodd: [centre, arm]', svg: wrap(`<polyline points="${STAR_PTS}" fill="green" fill-rule="evenodd"/>`),
+    run: (root) => {
+      const p = root.querySelector('polyline');
+      return [p.isPointInFill({ x: 30, y: 32 }), p.isPointInFill({ x: 14, y: 25 })];
+    }, expect: [false, true], wpt: 'none' },
+];
+
+// ---------------------------------------------------------------------------
+// Animation between paint types (computed value from the inline copy; CSS
+// rows are also sampled in the image copy). Frozen without timers: CSS rows
+// use a paused animation with a negative delay, SMIL rows use
+// pauseAnimations() + setCurrentTime().
+// Expected: colour to url() and colour to none cannot be interpolated, so
+// they flip at the halfway point; colour to colour interpolates.
+// ---------------------------------------------------------------------------
+// Waits n animation frames, but never longer than 250 ms: animation frames do
+// not arrive in a background tab or in some embedded views. Every wait that ran out on the timer is counted in rafStatus, which goes
+// into the payload so such a run says so itself.
+const rafStatus = { waits: 0, timed_out: 0 };
+const frames = (n) => {
+  rafStatus.waits++;
+  const viaFrames = new Promise((res) => { let k = n; const f = () => (--k <= 0 ? res('frames') : requestAnimationFrame(f)); requestAnimationFrame(f); });
+  const viaTimer = new Promise((res) => setTimeout(() => res('timer'), 250));
+  return Promise.race([viaFrames, viaTimer]).then((how) => { if (how === 'timer') rafStatus.timed_out++; });
+};
+const ANIM = [
+  { id: 'A01', title: 'CSS red to url() at 40%', svg: wrap(`<style>@keyframes kA01 { from { fill: red } to { fill: url(#g) } }</style><defs>${GRAD_BBOX('g')}</defs><rect width="60" height="60" fill="red" style="animation: kA01 10s linear -4s paused"/>`),
+    run: (root) => getComputedStyle(root.querySelector('rect')).fill, expect: { eq: 'rgb(255, 0, 0)' }, samples: [[[45, 30], 'red']], wpt: 'css/fill-stroke/animation/fill-interpolation.html covers colour pairs; check it for url()' },
+  { id: 'A02', title: 'CSS red to url() at 60%', svg: wrap(`<style>@keyframes kA02 { from { fill: red } to { fill: url(#g) } }</style><defs>${GRAD_BBOX('g')}</defs><rect width="60" height="60" fill="red" style="animation: kA02 10s linear -6s paused"/>`),
+    run: (root) => getComputedStyle(root.querySelector('rect')).fill, expect: { url: true }, samples: [[[15, 30], 'red'], [[45, 30], 'green']], wpt: 'see A01' },
+  { id: 'A03', title: 'CSS red to blue at 50%', svg: wrap(`<style>@keyframes kA03 { from { fill: red } to { fill: blue } }</style><rect width="60" height="60" fill="red" style="animation: kA03 10s linear -5s paused"/>`),
+    run: (root) => getComputedStyle(root.querySelector('rect')).fill, expect: { near: [128, 0, 128] }, samples: [[[30, 30], 'purple']], wpt: 'css/fill-stroke/animation/fill-interpolation.html' },
+  { id: 'A04', title: 'CSS red to none at 40%', svg: wrap(`<style>@keyframes kA04 { from { fill: red } to { fill: none } }</style><rect width="60" height="60" fill="red" style="animation: kA04 10s linear -4s paused"/>`),
+    run: (root) => getComputedStyle(root.querySelector('rect')).fill, expect: { eq: 'rgb(255, 0, 0)' }, samples: [[[30, 30], 'red']], wpt: 'check fill-interpolation.html' },
+  { id: 'A05', title: 'CSS red to none at 60%', svg: wrap(`<style>@keyframes kA05 { from { fill: red } to { fill: none } }</style><rect width="60" height="60" fill="red" style="animation: kA05 10s linear -6s paused"/>`),
+    run: (root) => getComputedStyle(root.querySelector('rect')).fill, expect: { eq: 'none' }, samples: [[[30, 30], 'white']], wpt: 'check fill-interpolation.html' },
+  { id: 'A06', title: 'SMIL red to url() at 4s of 10s', svg: wrap(`<defs>${GRAD_BBOX('g')}</defs><rect width="60" height="60" fill="red"><animate attributeName="fill" from="red" to="url(#g)" dur="10s" fill="freeze"/></rect>`),
+    run: async (root) => {
+      const svg = root.querySelector('svg');
+      svg.pauseAnimations();
+      svg.setCurrentTime(4);
+      await frames(2);
+      return getComputedStyle(root.querySelector('rect')).fill;
+    }, expect: { eq: 'rgb(255, 0, 0)' }, wpt: 'none found for colour to url()' },
+  { id: 'A07', title: 'SMIL red to url() at 6s of 10s', svg: wrap(`<defs>${GRAD_BBOX('g')}</defs><rect width="60" height="60" fill="red"><animate attributeName="fill" from="red" to="url(#g)" dur="10s" fill="freeze"/></rect>`),
+    run: async (root) => {
+      const svg = root.querySelector('svg');
+      svg.pauseAnimations();
+      svg.setCurrentTime(6);
+      await frames(2);
+      return getComputedStyle(root.querySelector('rect')).fill;
+    }, expect: { url: true }, wpt: 'none found' },
+  { id: 'A08', title: 'SMIL red to blue at 5s of 10s', svg: wrap('<rect width="60" height="60" fill="red"><animate attributeName="fill" from="red" to="blue" dur="10s" fill="freeze"/></rect>'),
+    run: async (root) => {
+      const svg = root.querySelector('svg');
+      svg.pauseAnimations();
+      svg.setCurrentTime(5);
+      await frames(2);
+      return getComputedStyle(root.querySelector('rect')).fill;
+    }, expect: { near: [128, 0, 128] }, wpt: 'svg/animations/animate-color-fill-from-by.html (close)' },
+  // <set> with begin="0s" and no dur applies at once and stays, so these are
+  // also measurable in the image copy without any timing.
+  { id: 'A09', title: 'SMIL <set> fill to url()', svg: wrap(`<defs>${GRAD_BBOX('g')}</defs><rect width="60" height="60" fill="red"><set attributeName="fill" to="url(#g)" begin="0s" fill="freeze"/></rect>`),
+    run: async (root) => {
+      const svg = root.querySelector('svg');
+      svg.pauseAnimations();
+      svg.setCurrentTime(1);
+      await frames(2);
+      return getComputedStyle(root.querySelector('rect')).fill;
+    }, expect: { url: '#g' }, samples: [[[15, 30], 'red'], [[45, 30], 'green']], wpt: 'none found' },
+  { id: 'A10', title: 'SMIL <set> fill to none', svg: wrap('<rect width="60" height="60" fill="red"><set attributeName="fill" to="none" begin="0s" fill="freeze"/></rect>'),
+    run: async (root) => {
+      const svg = root.querySelector('svg');
+      svg.pauseAnimations();
+      svg.setCurrentTime(1);
+      await frames(2);
+      return getComputedStyle(root.querySelector('rect')).fill;
+    }, expect: { eq: 'none' }, samples: [[[30, 30], 'white']], wpt: 'none found' },
+  { id: 'A11', title: 'SMIL <set> fill to blue (control for A09, A10)', svg: wrap('<rect width="60" height="60" fill="red"><set attributeName="fill" to="blue" begin="0s" fill="freeze"/></rect>'),
+    run: async (root) => {
+      const svg = root.querySelector('svg');
+      svg.pauseAnimations();
+      svg.setCurrentTime(1);
+      await frames(2);
+      return getComputedStyle(root.querySelector('rect')).fill;
+    }, expect: { eq: 'rgb(0, 0, 255)' }, samples: [[[30, 30], 'blue']], wpt: 'svg/animations (colour sets are common)' },
+  { id: 'A12', title: 'SMIL <set> fill to context-fill inside a use (pixels only: the shadow-tree rect cannot be read from script)', svg: wrap('<defs><g id="grp" fill="red"><rect width="60" height="60" fill="red"><set attributeName="fill" to="context-fill" begin="0s" fill="freeze"/></rect></g></defs><use href="#grp" fill="green"/>'),
+    samples: [[[30, 30], 'green']], wpt: 'none found' },
+];
+
+// ---------------------------------------------------------------------------
+// Parsing. Each value goes on a <rect> twice: as a presentation attribute and
+// in a style attribute. The parent <g> sets non-initial values, so a dropped
+// value shows the parent's value, and a value reset to initial shows the
+// initial one:
+//   <g fill="rgb(0, 0, 255)" fill-rule="evenodd" fill-opacity="0.25" color="green">
+// expect: [attribute column, style column]; null = spec says nothing.
+// ---------------------------------------------------------------------------
+const URLG = { url: '#g' };
+const PARSE = [
+  ['fill', 'context-fill', ['context-fill', 'context-fill'], 'Computed value is as specified.'],
+  ['fill', 'context-stroke', ['context-stroke', 'context-stroke'], ''],
+  ['fill', 'transparent', ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'], ''],
+  ['fill', 'currentcolor', ['rgb(0, 128, 0)', 'rgb(0, 128, 0)'], 'Resolved value is the colour.'],
+  ['fill', 'url(#g)', [URLG, URLG], 'Fragment-only url keeps the local url flag and serializes as just the fragment (CSS Values 4).'],
+  ['fill', 'url(#g) none', [{ url: '#g', tail: ' none' }, { url: '#g', tail: ' none' }], ''],
+  ['fill', 'url(#g) red', [{ url: '#g', tail: ' rgb(255, 0, 0)' }, { url: '#g', tail: ' rgb(255, 0, 0)' }], ''],
+  ['fill', 'context-fill red', ['rgb(0, 0, 255)', 'rgb(0, 0, 255)'], 'Not in the grammar: dropped.'],
+  ['fill', 'url(#g) context-fill', ['rgb(0, 0, 255)', 'rgb(0, 0, 255)'], 'Not in the grammar: dropped.'],
+  ['fill', 'red !important', ['rgb(0, 0, 255)', 'rgb(255, 0, 0)'], 'styling.html: !important in a presentation attribute makes it invalid.'],
+  ['fill', 'inherit', [null, 'rgb(0, 0, 255)'], 'SVG 2 says nothing on CSS-wide keywords in presentation attributes.'],
+  ['fill', 'initial', [null, 'rgb(0, 0, 0)'], 'Same.'],
+  ['fill-rule', 'nonzero', ['nonzero', 'nonzero'], ''],
+  ['fill-rule', 'NONZERO', ['nonzero', 'nonzero'], 'CSS keywords are ASCII case-insensitive.'],
+  ['fill-rule', 'non-zero', ['evenodd', 'evenodd'], 'Invalid: dropped.'],
+  ['fill-rule', 'nonzero !important', ['evenodd', 'nonzero'], '!important in an attribute is invalid.'],
+  ['fill-rule', 'initial', [null, 'nonzero'], 'Spec silent for the attribute.'],
+  ['fill-opacity', '0.5', ['0.5', '0.5'], ''],
+  ['fill-opacity', '50%', ['0.5', '0.5'], 'Computed value is a number.'],
+  ['fill-opacity', '2', ['1', '1'], 'Clamped at computed value.'],
+  ['fill-opacity', '-1', ['0', '0'], 'Clamped.'],
+  ['fill-opacity', '150%', ['1', '1'], 'Clamped.'],
+  ['fill-opacity', 'calc(0.25 + 0.25)', ['0.5', '0.5'], ''],
+  ['fill-opacity', '0.5px', ['0.25', '0.25'], 'Invalid: dropped.'],
+];
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+const PALETTE = {
+  white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0], green: [0, 128, 0], blue: [0, 0, 255],
+  gold: [255, 215, 0], purple: [128, 0, 128], pink50: [255, 128, 128], pink25: [255, 191, 191],
+};
+function nameOf(rgb) {
+  let best = 'other', bd = 1e9;
+  for (const [n, c] of Object.entries(PALETTE)) {
+    const d = Math.max(...c.map((v, i) => Math.abs(v - rgb[i])));
+    if (d < bd) { bd = d; best = n; }
+  }
+  return bd <= 24 ? best : 'other';
+}
+const hex = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
+
+let prefixCounter = 0;
+function inlineCopy(markup, id) {
+  // Internal: make ids unique in this shared document (see the header comment).
+  const p = 'p' + id + '-';
+  prefixCounter++;
+  const html = markup
+    .replace(/\bid="([^"]+)"/g, (m, a) => `id="${p}${a}"`)
+    .replace(/url\(#([^)]+)\)/g, (m, a) => `url(#${p}${a})`)
+    .replace(/href="#([^"]+)"/g, (m, a) => `href="#${p}${a}"`);
+  const div = document.createElement('div');
+  div.className = 'inline';
+  div.innerHTML = html;
+  return { div, prefix: p };
+}
+const unprefix = (s, p) => String(s).split(p).join('');
+
+function loadImage(markup) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('image failed to load'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+  });
+}
+async function rasterize(markup, w, h) {
+  const img = await loadImage(markup);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.style.width = (w * 2) + 'px'; c.style.height = (h * 2) + 'px';
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  return { canvas: c, data: ctx.getImageData(0, 0, w, h).data, w, h };
+}
+function pixel(r, x, y) { const i = (y * r.w + x) * 4; return [r.data[i], r.data[i + 1], r.data[i + 2]]; }
+function measure(r) {
+  let hash = 0x811c9dc5, nonWhite = 0;
+  const counts = {};
+  for (let i = 0; i < r.data.length; i += 4) {
+    const rgb = [r.data[i], r.data[i + 1], r.data[i + 2]];
+    if (rgb[0] < 250 || rgb[1] < 250 || rgb[2] < 250) {
+      nonWhite++;
+      const n = nameOf(rgb);
+      if (n !== 'white') counts[n] = (counts[n] || 0) + 1;
+    }
+    for (let c = 0; c < 4; c++) { hash ^= r.data[i + c]; hash = Math.imul(hash, 0x01000193) >>> 0; }
+  }
+  const named = Object.entries(counts).filter(([n]) => n !== 'other').sort((a, b) => b[1] - a[1]);
+  return { hash: hash.toString(16).padStart(8, '0'), nonWhite, dominant: named.length ? named[0][0] : 'none', colour_counts: counts };
+}
+function maskOf(r) {
+  const m = new Uint8Array(r.w * r.h);
+  for (let i = 0, j = 0; i < r.data.length; i += 4, j++) m[j] = (r.data[i] < 250 || r.data[i + 1] < 250 || r.data[i + 2] < 250) ? 1 : 0;
+  return m;
+}
+function diffCount(a, b) {
+  let n = 0;
+  for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2]) n++;
+  return n;
+}
+const pretty = (markup) => markup.replace(/></g, '>\n<');
+function codeCell(text) { const p = document.createElement('pre'); p.className = 'markup'; p.textContent = text; return p; }
+// The function's own source text, so the shown script is the running script.
+const showScript = (fn) => fn.toString();
+function td(content, cls) {
+  const c = document.createElement('td');
+  if (content instanceof Node) c.append(content); else c.textContent = content == null ? '' : String(content);
+  if (cls) c.className = cls;
+  return c;
+}
+function table(title, heads) {
+  const h = document.createElement('h2'); h.textContent = title;
+  const t = document.createElement('table');
+  const tr = document.createElement('tr');
+  for (const x of heads) { const th = document.createElement('th'); th.textContent = x; tr.append(th); }
+  t.append(tr);
+  document.getElementById('out').append(h, t);
+  return t;
+}
+function matchExpect(exp, got) {
+  if (exp === null) return 'info';
+  if (typeof exp === 'string') return got === exp ? 'match' : 'differ';
+  if (Array.isArray(exp)) return JSON.stringify(exp) === JSON.stringify(got) ? 'match' : 'differ';
+  if (typeof exp === 'boolean') return got === exp ? 'match' : 'differ';
+  if (exp.eq !== undefined) return got === exp.eq ? 'match' : 'differ';
+  if (exp.near) {
+    const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(got || '');
+    if (!m) return 'differ';
+    return [1, 2, 3].every((k) => Math.abs(+m[k] - exp.near[k - 1]) <= 2) ? 'match' : 'differ';
+  }
+  if (exp.url) {
+    const s = String(got || '');
+    // SVG 2: url made absolute. But CSS Values 4 (#local-urls): a url() that
+    // is only a fragment has the local url flag and "must serialize as just
+    // the fragment". So url(#g) must come back as url("#g").
+    const m = /^url\("?([^")]*)"?\)(.*)$/.exec(s);
+    if (!m) return 'differ';
+    const local = typeof exp.url === 'string' && exp.url.startsWith('#');
+    const absolute = /^[a-z][a-z0-9+.-]*:/i.test(m[1]);
+    const fragOk = typeof exp.url === 'string' ? (local ? m[1] === exp.url : m[1].endsWith(exp.url)) : true;
+    const tailOk = exp.tail === undefined ? m[2] === '' : m[2] === exp.tail;
+    return (fragOk && tailOk && (typeof exp.url !== 'string' || local || absolute)) ? 'match' : 'differ';
+  }
+  return 'differ';
+}
+const describeExpect = (exp) => exp === null ? '(spec silent)' : typeof exp === 'string' ? exp :
+  exp.url ? (typeof exp.url === 'string' && exp.url.startsWith('#') ? `url("${exp.url}")` : `url(${typeof exp.url === 'string' ? '<absolute>' + exp.url : '...'})`) + (exp.tail || '') :
+  exp.eq !== undefined ? exp.eq : exp.near ? `rgb(${exp.near.join(', ')}) +/-2` : JSON.stringify(exp);
+
+const engineHint = /Firefox\//.test(navigator.userAgent) ? 'gecko'
+  : /(Chrome|Chromium)\//.test(navigator.userAgent) ? 'blink'
+  : /AppleWebKit/.test(navigator.userAgent) ? 'webkit' : 'unknown';
+
+// ---------------------------------------------------------------------------
+// Run
+// ---------------------------------------------------------------------------
+async function run() {
+  const payload = {
+    probe: 'fill-fill-rule',
+    probe_version: 3,
+    user_agent: navigator.userAgent,
+    engine_hint: engineHint,
+    character_set: document.characterSet,
+    device_pixel_ratio: window.devicePixelRatio,
+    controls_passed: null,
+    controls: {},
+    counts: {},
+    render: [], text_fill_rule: [], dom: [], animation: [], parsing: [],
+  };
+  const R = {};   // rasters by id
+
+  // 1. Rendering cases
+  let t = table('Rendering (pixels read from the image copy)', ['case', 'code', 'inline', 'image (2x)', 'measured', 'verdict', 'spec / WPT']);
+  for (const c of RENDER) {
+    const tr = document.createElement('tr');
+    const { div } = inlineCopy(c.svg, c.id);
+    const row = { id: c.id, group: c.group, title: c.title };
+    let cell;
+    try {
+      const r = await rasterize(c.svg, 60, 60);
+      R[c.id] = r;
+      const m = measure(r);
+      row.hash = m.hash; row.non_white = m.nonWhite; row.dominant = m.dominant;
+      const lines = [];
+      let ok = true;
+      if (c.samples) {
+        row.samples = c.samples.map(([at, expect]) => {
+          const rgb = pixel(r, at[0], at[1]);
+          const got = nameOf(rgb);
+          if (got !== expect) ok = false;
+          lines.push(`(${at}) expect ${expect}, got ${got} ${hex(rgb)}`);
+          return { at, expect, got, rgb: hex(rgb) };
+        });
+      }
+      if (c.dominant) {
+        if (m.dominant !== c.dominant) ok = false;
+        row.dominant_expect = c.dominant;
+        lines.push(`dominant colour: expect ${c.dominant}, got ${m.dominant}`);
+      }
+      row.verdict = ok ? 'match' : 'differ';
+      cell = [r.canvas, lines.join('\n')];
+    } catch (e) {
+      row.verdict = 'error'; row.error = String(e);
+      cell = [document.createTextNode('error'), String(e)];
+    }
+    payload.render.push(row);
+    tr.append(td(c.id + '\n' + c.title), td(codeCell(pretty(c.svg))), td(div), td(cell[0]), td(codeCell(cell[1])),
+      td(row.verdict, row.verdict), td(codeCell('spec: ' + c.spec + (c.wrong ? '\nif wrong: ' + c.wrong : '') + '\nWPT: ' + c.wpt)));
+    t.append(tr);
+  }
+
+  // 2. fill-rule on text (twins)
+  t = table('fill-rule on text (svgwg#820, twins)', ['case', 'code', 'inline', 'image (2x)', 'measured', 'verdict']);
+  for (const c of TEXT) {
+    const tr = document.createElement('tr');
+    const { div } = inlineCopy(c.svg, c.id);
+    const r = await rasterize(c.svg, 80, 60);
+    R[c.id] = r;
+    const m = measure(r);
+    const row = { id: c.id, title: c.title, hash: m.hash, non_white: m.nonWhite };
+    let text = `hash ${m.hash}, non-white ${m.nonWhite}`;
+    if (c.twin) {
+      const n = diffCount(r, R[c.twin]);
+      row.twin = c.twin; row.pixels_different_from_twin = n; row.fill_rule_applied = n > 0; row.verdict = 'info';
+      text += `\npixels different from ${c.twin}: ${n}\nfill-rule applied to text: ${n > 0}`;
+    }
+    payload.text_fill_rule.push(row);
+    tr.append(td(c.id + '\n' + c.title), td(codeCell(pretty(c.svg))), td(div), td(r.canvas), td(codeCell(text)), td(row.verdict || '', row.verdict));
+    t.append(tr);
+  }
+  const overlapOf = (a, b) => { const ma = maskOf(R[a]), mb = maskOf(R[b]); let n = 0; for (let i = 0; i < ma.length; i++) if (ma[i] && mb[i]) n++; return n; };
+  const overlap = overlapOf('T00a', 'T00b');
+  const overlapOne = overlapOf('T00c', 'T00d');
+  payload.text_overlap_pixels = overlap;
+  payload.text_overlap_pixels_one_element = overlapOne;
+  payload.text_prediction = TEXT_PREDICT;
+  const pNote = document.createElement('p'); pNote.className = 'small';
+  pNote.textContent = `Overlap between the two glyphs: ${overlap} pixels in two elements (T1 to T4), ${overlapOne} pixels in one element (T5 to T8). Both must be > 0. ${TEXT_PREDICT}`;
+  t.after(pNote);
+
+  // 3. isPointInFill
+  t = table('isPointInFill (inline copy)', ['case', 'code', 'inline', 'got', 'expect', 'verdict', 'WPT']);
+  for (const c of DOM) {
+    const tr = document.createElement('tr');
+    const { div } = inlineCopy(c.svg, c.id);
+    tr.append(td(c.id + '\n' + c.title), td(codeCell(pretty(c.svg) + '\n\n' + showScript(c.run))), td(div));
+    t.append(tr);
+    let got, verdict;
+    try { got = await c.run(div); verdict = matchExpect(c.expect, got); } catch (e) { got = 'threw ' + e.name; verdict = 'error'; }
+    payload.dom.push({ id: c.id, title: c.title, got, expect: c.expect, verdict });
+    tr.append(td(JSON.stringify(got)), td(JSON.stringify(c.expect)), td(verdict, verdict), td(c.wpt));
+  }
+
+  // 4. Animation
+  t = table('Animation between paint types', ['case', 'code', 'inline', 'image (2x)', 'computed (inline)', 'expect', 'verdict', 'WPT']);
+  for (const c of ANIM) {
+    const tr = document.createElement('tr');
+    const { div, prefix } = inlineCopy(c.svg, c.id);
+    tr.append(td(c.id + '\n' + c.title), td(codeCell(pretty(c.svg) + (c.run && c.run.toString().includes('setCurrentTime') ? '\n\n' + showScript(c.run) : ''))), td(div));
+    t.append(tr);
+    const row = { id: c.id, title: c.title };
+    let imgCell = '';
+    if (c.samples) {
+      try {
+        const r = await rasterize(c.svg, 60, 60);
+        row.samples = c.samples.map(([at, expect]) => { const rgb = pixel(r, at[0], at[1]); return { at, expect, got: nameOf(rgb), rgb: hex(rgb) }; });
+        imgCell = r.canvas;
+      } catch (e) { row.image_error = String(e); }
+    }
+    await frames(2);
+    let got = 'n/a', cv = 'match';
+    if (c.run) {
+      try { got = unprefix(await c.run(div), prefix); } catch (e) { got = 'threw ' + e.name; }
+      cv = matchExpect(c.expect, got);
+    }
+    row.computed = got;
+    row.computed_expect = c.run ? describeExpect(c.expect) : 'n/a';
+    const sv = row.samples ? row.samples.every((s) => s.got === s.expect) : true;
+    row.verdict = cv === 'match' && sv ? 'match' : 'differ';
+    payload.animation.push(row);
+    const sampleText = row.samples ? '\n' + row.samples.map((s) => `(${s.at}) expect ${s.expect}, got ${s.got} ${s.rgb}`).join('\n') : '';
+    tr.append(td(imgCell), td(codeCell(got + sampleText)), td(row.computed_expect), td(row.verdict, row.verdict), td(c.wpt));
+  }
+
+  // 5. Parsing
+  t = table('Parsing and computed value. Parent: <g fill="rgb(0, 0, 255)" fill-rule="evenodd" fill-opacity="0.25" color="green">',
+    ['property', 'value', 'code', 'attribute: computed', 'expect', 'style: computed', 'expect', 'CSS.supports', 'verdict', 'note']);
+  const host = document.getElementById('parse-host');
+  for (const [prop, value, exp, note] of PARSE) {
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('fill', 'rgb(0, 0, 255)');
+    g.setAttribute('fill-rule', 'evenodd');
+    g.setAttribute('fill-opacity', '0.25');
+    g.setAttribute('color', 'green');
+    const a = document.createElementNS(SVGNS, 'rect');
+    a.setAttribute(prop, value);
+    const b = document.createElementNS(SVGNS, 'rect');
+    b.setAttribute('style', prop + ': ' + value);
+    g.append(a, b);
+    host.append(g);
+    const ga = getComputedStyle(a).getPropertyValue(prop).trim();
+    const gb = getComputedStyle(b).getPropertyValue(prop).trim();
+    let sup;
+    try { sup = CSS.supports(prop, value); } catch (e) { sup = 'threw'; }
+    const va = matchExpect(exp[0], ga), vb = matchExpect(exp[1], gb);
+    const verdict = (va === 'differ' || vb === 'differ') ? 'differ' : (va === 'info' || vb === 'info') ? 'info' : 'match';
+    payload.parsing.push({ property: prop, value, attribute_computed: ga, attribute_expect: describeExpect(exp[0]), attribute_verdict: va,
+      style_computed: gb, style_expect: describeExpect(exp[1]), style_verdict: vb, css_supports: sup, verdict });
+    const tr = document.createElement('tr');
+    const code = `<rect ${prop}="${value}"/>\n<rect style="${prop}: ${value}"/>\nCSS.supports("${prop}", "${value}")`;
+    tr.append(td(prop), td(value), td(codeCell(code)), td(ga, va), td(describeExpect(exp[0])), td(gb, vb), td(describeExpect(exp[1])), td(String(sup)), td(verdict, verdict), td(note));
+    t.append(tr);
+  }
+
+  // Controls
+  const byId = Object.fromEntries(payload.render.map((r) => [r.id, r]));
+  payload.controls = {
+    CTL_paint: byId.CTL_paint.verdict === 'match',
+    CTL_blank: byId.CTL_blank.verdict === 'match',
+    CTL_must_change_R01_vs_R02: byId.R01.hash !== byId.R02.hash,
+    CTL_must_not_change_rect_evenodd: byId.CTL_rect_evenodd.hash === byId.CTL_paint.hash,
+    CTL_dup_same_as_R02: byId.CTL_dup.hash === byId.R02.hash,
+    CTL_text_overlap: overlap > 0,
+    CTL_text_overlap_one_element: overlapOne > 0,
+  };
+  payload.controls_passed = Object.values(payload.controls).every(Boolean);
+  const all = [...payload.render, ...payload.dom, ...payload.animation, ...payload.parsing, ...payload.text_fill_rule];
+  for (const r of all) if (r.verdict) payload.counts[r.verdict] = (payload.counts[r.verdict] || 0) + 1;
+  payload.raf_status = rafStatus.timed_out === 0 ? `all ${rafStatus.waits} waits got animation frames`
+    : `${rafStatus.timed_out} of ${rafStatus.waits} waits ran out on the 250 ms timer (no animation frames)`;
+  payload.differ_ids = [...payload.render, ...payload.dom, ...payload.animation].filter((r) => r.verdict !== 'match' && !r.id.startsWith('CTL')).map((r) => r.id)
+    .concat(payload.parsing.filter((r) => r.verdict === 'differ').map((r) => r.property + ': ' + r.value));
+
+  // ASCII-only JSON: every character above 0x7e is written as \uXXXX.
+  const asciiJSON = (o) => JSON.stringify(o, null, 1)
+    .replace(/[\u007f-\uffff]/g, (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+  document.getElementById('json').textContent = asciiJSON(payload);
+  document.getElementById('status').textContent = `done. controls ${payload.controls_passed ? 'PASSED' : 'FAILED'}: ` +
+    Object.entries(payload.controls).map(([k, v]) => k + '=' + v).join(', ') + `. Not matching the spec: ${payload.differ_ids.length}.`;
+}
+run().catch((e) => { document.getElementById('status').textContent = 'probe crashed: ' + e + (e.stack ? '\n' + e.stack : ''); });
+</script>
+
+<script>
+// ---------------------------------------------------------------------------
+// Payload buttons. CANONICAL SOURCE: templates/probe-payload-buttons.html
+//
+// Do NOT hand-edit this block inside a probe. Edit the canonical file and run
+//     python3 tools/sync-probe-buttons.py --apply
+// which rewrites this block in templates/probe-template.html and in every
+// attributes/**/examples/probe-*.html, dom/**, elements/**. Before this tool
+// existed the 38 probes carried 9 different variants of it.
+//
+// Self-contained on purpose: it finds the payload <pre> itself (by #json, else
+// the last <pre> on the page), so it works with every probe style without
+// touching the probe's own logic.
+//
+// Two buttons:
+//   Copy JSON payload: clipboard, for pasting into a conversation or an editor.
+//   Download JSON: writes a correctly-named file where the browser supports
+//     it. MiniBrowser had no download UI until Karl added one on 2026-08-16;
+//     older builds render the blob instead of saving it, and Copy is the
+//     route there.
+//
+// Prefer the download where it works, because a saved file can be read selectively
+// and a pasted one cannot. But the Copy path is now safe too: probes render their
+// payload as ASCII-only JSON (\uXXXX escapes), so a clipboard-and-editor round trip
+// cannot change a byte. That mattered on 2026-08-15, when pasting a payload into a
+// text file re-encoded an em dash in a verdict key and made the row look missing.
+//
+// The downloaded bytes are IDENTICAL to what the page displays. Nothing is
+// injected at save time, so a pasted payload and a saved payload are the same
+// artifact; the run date lives in the filename instead.
+// ---------------------------------------------------------------------------
+(function () {
+  const pre = document.getElementById('json')
+    || [...document.querySelectorAll('pre')].pop();
+  if (!pre) return;
+
+  const bar = document.createElement('p');
+  bar.style.cssText = 'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+
+  const mkBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'font:inherit;padding:.3rem .8rem;cursor:pointer';
+    return b;
+  };
+  const copyBtn = mkBtn('Copy JSON payload');
+  const dlBtn = mkBtn('Download JSON');
+
+  const state = document.createElement('span');
+  state.setAttribute('role', 'status');
+  state.setAttribute('aria-live', 'polite');
+  state.style.cssText = 'font-size:12px;font-weight:700';
+
+  bar.append(copyBtn, dlBtn, state);
+  pre.parentNode.insertBefore(bar, pre);
+
+  const say = (msg, ok) => {
+    state.textContent = msg;
+    state.style.color = ok ? '#060' : '#a00';
+  };
+
+  // Refuse to hand over a payload the probe has not finished writing.
+  const payloadText = () => {
+    const text = pre.textContent.trim();
+    return (!text || text === '…') ? null : text;
+  };
+
+  // Browser + version for the filename. Order matters: Edge's UA contains
+  // "Chrome", and Chrome's contains "Safari", so the specific tests come first.
+  const browserTag = (ua, hint) => {
+    let m;
+    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'firefox-' + m[1];
+    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'edge-' + m[1];
+    if ((m = /(?:Chrome|Chromium)\/([\d.]+)/.exec(ua))) return 'chrome-' + m[1];
+    if ((m = /Version\/([\d.]+)[^)]*Safari/.exec(ua))) return 'safari-' + m[1];
+    if (/AppleWebKit/.test(ua)) return 'webkit-unknown-version';
+    return (hint || 'unknown') + '-unknown-version';
+  };
+
+  const slug = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // run-<date>-<browser>-<version>-<probe>.json, matching the naming already
+  // used under <family>/reports/.
+  const suggestedFilename = (text) => {
+    let probe = '', ua = navigator.userAgent, hint = '';
+    try {
+      const p = JSON.parse(text);
+      probe = p.probe || '';
+      ua = p.user_agent || ua;
+      hint = p.engine_hint || '';
+    } catch (e) {
+      // A payload that is not valid JSON is worth saving anyway, so fall back to
+      // the document title so the file is still identifiable.
+      probe = (document.title || 'probe').toLowerCase();
+    }
+    if (!probe) probe = (document.title || 'probe').toLowerCase();
+    const d = new Date();
+    const date = [d.getFullYear(),
+                  String(d.getMonth() + 1).padStart(2, '0'),
+                  String(d.getDate()).padStart(2, '0')].join('-');
+    return ['run', date, browserTag(ua, hint), slug(probe)].join('-') + '.json';
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    // The async Clipboard API is frequently unavailable on file:// pages, so
+    // fall back to execCommand, and then to simply leaving the payload
+    // selected so ⌘C works.
+    try {
+      await navigator.clipboard.writeText(text);
+      say('copied ' + text.length.toLocaleString() + ' characters', true);
+      return;
+    } catch (e) { /* fall through to the selection path */ }
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    say(ok ? 'copied ' + text.length.toLocaleString() + ' characters (fallback)'
+           : 'clipboard blocked. The payload is selected, press ⌘C', ok);
+  });
+
+  dlBtn.addEventListener('click', () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    const name = suggestedFilename(text);
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      // Revoke on a timer rather than immediately: some engines have not
+      // finished reading the blob when click() returns.
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 10000);
+      // NOT "saved". Nothing here can tell whether a file was actually written:
+      // `'download' in HTMLAnchorElement.prototype` is true even in a browser with
+      // no download UI at all, so there is no feature test to run. MiniBrowser is
+      // exactly that case: the click renders the blob instead of saving it, and
+      // this used to claim success anyway (2026-08-15). Say what was attempted and
+      // let the person looking at their Downloads folder be the judge.
+      say('requested ' + name + '. If nothing appears in Downloads this browser has no '
+          + 'download UI: use Copy instead, the payload is ASCII-only so it survives any '
+          + 'editor', true);
+    } catch (e) {
+      say('download blocked (' + e.name + '). Use Copy instead', false);
+    }
+  });
+})();
+</script>
+</html>
