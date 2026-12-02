@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>svgwg#820 examples: what an author can and cannot do with fill-rule on text</title>
+<style>
+  html { background: #fff; color: #1a1a1a; font: 16px/1.6 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 56em; padding: 2rem 1.2rem 5rem; }
+  h1 { font-size: 1.7rem; }
+  h2 { font-size: 1.25rem; margin-top: 2.5rem; border-bottom: 2px solid #1a1a1a; padding-bottom: .25rem; }
+  h3 { font-size: 1.05rem; margin-top: 1.8rem; }
+  pre { background: #f6f7f8; border-left: 3px solid #999; padding: .8rem 1rem; overflow-x: auto; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+  code { font-family: ui-monospace, Menlo, monospace; }
+  .stage { background: #fff; border: 1px solid #ccc; display: block; margin: .8rem 0; }
+  .verdict { background: #eef2f8; border-left: 4px solid #4a6fa5; padding: .8rem 1rem; margin: 1rem 0; }
+  .verdict b { display: block; }
+  table { border-collapse: collapse; font-size: .85rem; margin: 1rem 0; }
+  th, td { border: 1px solid #d8d8d8; padding: .35rem .6rem; text-align: left; }
+  th { background: #f6f7f8; }
+  .note { color: #5a5a5a; font-size: .9rem; }
+</style>
+</head>
+<body>
+
+<h1>svgwg#820: what an author can and cannot do with <code>fill-rule</code> on text</h1>
+
+<p>Open this file in Safari, Firefox and Chrome. It reports what the browser you are using actually does, at the bottom of each section. Nothing here is a prediction: the boxes are filled in by the page itself.</p>
+
+<p class="note">The measurement probe with its controls is the sibling file <code>probe-fill-fill-rule.html</code> (rows T1 to T8), and <code>visual-820-text-overlap.html</code> shows the same cases side by side for a screenshot. This file is the author-facing half: the use cases and the workaround.</p>
+
+<h2>The thing being asked about</h2>
+
+<p>SVG 2's property table says <code>fill-rule</code> applies to shapes and to text. So this markup should have a meaning:</p>
+
+<pre><code>&lt;text font-size="150" fill-rule="evenodd"&gt;o&lt;tspan dx="-45"&gt;o&lt;/tspan&gt;&lt;/text&gt;</code></pre>
+
+<p>The two letters are pushed on top of each other, and SVG 2 says a run of glyphs is filled "as if it were a single path". Under <code>evenodd</code> a region covered by both outlines would be outside the fill, so the overlap would become a hole. Under <code>nonzero</code> it stays filled.</p>
+
+<h2>1. What an author writes today, if they want the holes</h2>
+
+<p>There is a workaround, and it is the one authoring tools already use: stop using text.</p>
+
+<pre><code>&lt;!-- Inkscape: Path &gt; Object to Path. Illustrator: Create Outlines. --&gt;
+&lt;path fill-rule="evenodd" d="M 40,0 C ... Z M 200,0 C ... Z"/&gt;</code></pre>
+
+<p>That works in every browser today and has for twenty years, because <code>fill-rule</code> unquestionably applies to <code>&lt;path&gt;</code>. The cost is the usual cost of outlining text: it stops being text. No selection, no search, no screen reader, no font substitution, and the file grows.</p>
+
+<p>There is a second workaround that keeps the text as text. It needs a mask, because blending on its own cannot cut a hole: two red shapes blended with <code>difference</code> give black where they overlap, not transparency. Put the blend inside a mask and the black becomes a hole.</p>
+
+<pre><code>&lt;mask id="xor" style="isolation: isolate"&gt;
+  &lt;text fill="white" ...&gt;o&lt;/text&gt;
+  &lt;text fill="white" style="mix-blend-mode: difference" ...&gt;o&lt;/text&gt;
+&lt;/mask&gt;
+&lt;rect fill="#a8320f" mask="url(#xor)" .../&gt;</code></pre>
+
+<p>White on white cancels to black, black in a mask means transparent, so the overlap disappears. It works for two layers only, it needs the mask to be isolated or the blend reaches whatever is behind it, and the author has to state the covered area twice: once as the mask and once as the rectangle being masked. Both workarounds are live below.</p>
+
+<svg class="stage" width="760" height="260" viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif" font-weight="bold">
+  <defs>
+    <mask id="xor" style="isolation: isolate" maskUnits="userSpaceOnUse" x="0" y="0" width="760" height="260">
+      <text x="530" y="200" font-size="150" fill="white">o</text>
+      <text x="575" y="200" font-size="150" fill="white" style="mix-blend-mode: difference">o</text>
+    </mask>
+  </defs>
+
+  <text x="10" y="22" font-size="12" font-weight="normal" fill="#444">1. plain text, fill-rule evenodd</text>
+  <text id="ex1" x="20" y="200" font-size="150" fill="#a8320f" fill-rule="evenodd">o<tspan dx="-45">o</tspan></text>
+
+  <text x="260" y="22" font-size="12" font-weight="normal" fill="#444">2. outlined to a path, evenodd</text>
+  <path id="ex2" fill="#a8320f" fill-rule="evenodd" d="M 270,140 A 60,60 0 1,0 390,140 A 60,60 0 1,0 270,140 Z M 302,140 A 28,28 0 1,0 358,140 A 28,28 0 1,0 302,140 Z M 350,140 A 60,60 0 1,0 470,140 A 60,60 0 1,0 350,140 Z M 382,140 A 28,28 0 1,0 438,140 A 28,28 0 1,0 382,140 Z"/>
+  <text x="270" y="244" font-size="11" font-weight="normal" fill="#666">one path: the crossing is a hole</text>
+
+  <text x="520" y="22" font-size="12" font-weight="normal" fill="#444">3. still text, masked with a blend</text>
+  <rect id="ex3" x="500" y="60" width="260" height="180" fill="#a8320f" mask="url(#xor)"/>
+  <text x="540" y="244" font-size="11" font-weight="normal" fill="#666">same figure, still selectable text</text>
+</svg>
+
+<div class="verdict" id="v1">measuring...</div>
+
+<h2>2. Why an author would want this at all</h2>
+
+<h3>2.1 Overlapping script and display faces</h3>
+
+<p>A connected script face with tight tracking already has glyphs whose outlines cross. An author who wants the crossings to read as cut-outs rather than as a solid blob has no way to say so without outlining the text.</p>
+
+<h3>2.2 A monogram from two letters</h3>
+
+<pre><code>&lt;text fill-rule="evenodd" letter-spacing="-0.6em"&gt;AV&lt;/text&gt;</code></pre>
+
+<p>This is the everyday case. Two initials overlapped, with the overlap knocked out, is a common logo figure. Today it is drawn by hand as a path.</p>
+
+<h3>2.3 A stroked outline around a word, not around each letter</h3>
+
+<p>Separate from <code>fill-rule</code>, but the same sentence in the specification: SVG 2 says a chunk is filled <b>and stroked</b> as if it were a single path, and spells out what that means: "all glyphs in the chunk should be filled, then all glyphs stroked at once". Stroking one path does not merge the outlines, so both letters keep their full outline. What changes is the order: as one path, the second letter's fill is painted before any stroke, so the first letter's outline stays visible across it. Glyph by glyph, the second letter's fill is painted over the first letter's outline and hides part of it. (Corrected 2026-12-02: an earlier version of this paragraph expected "one outline around the whole shape", which no reading of the sentence gives. Measured 2026-12-02 in Safari 26.4 with two overlapping <code>I</code> glyphs: the hidden edge, so glyph by glyph. See <code>visual-820-text-overlap.html</code>, cell 10.)</p>
+
+<svg class="stage" width="760" height="230" viewBox="0 0 760 230" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif" font-weight="bold">
+  <text x="10" y="20" font-size="12" font-weight="normal" fill="#444">overlapping letters with a stroke. Here the first o's edge falls in the second o's hollow, so the order cannot show; cell 10 of visual-820-text-overlap.html uses II.</text>
+  <text id="ex4" x="80" y="170" font-size="150" fill="#f0e6e0" stroke="#a8320f" stroke-width="5">o<tspan dx="-45">o</tspan></text>
+  <text x="420" y="60" font-size="13" font-weight="normal" fill="#444">SVG 2 text.html, Text rendering order:</text>
+  <text x="420" y="82" font-size="13" font-weight="normal" fill="#444">"Each rendered chunk ... is filled and stroked</text>
+  <text x="420" y="102" font-size="13" font-weight="normal" fill="#444">as if it were a single path."</text>
+</svg>
+
+<h2>3. What this browser does</h2>
+
+<div class="verdict" id="v2">measuring...</div>
+
+<table id="report"></table>
+
+<p class="note">Every number below is measured in the browser you are reading this in, right now. The cross-engine results are in this folder's <code>README.md</code>, measured in Safari, Firefox and Chrome with the sibling probe.</p>
+
+<script>
+(function () {
+  function bboxOf(id) {
+    try { return document.getElementById(id).getBBox(); } catch (e) { return null; }
+  }
+
+  // Does fill-rule change anything? Build the same text twice, one of each
+  // value, and compare what gets painted by comparing nothing at all: bbox is
+  // identical either way, so the only honest scripted answer is "the geometry
+  // API cannot see it". Say that, and point at the pixels.
+  var ex1 = document.getElementById('ex1');
+  var cs1 = getComputedStyle(ex1);
+  var computed = cs1.fillRule || cs1.getPropertyValue('fill-rule');
+
+  var b1 = bboxOf('ex1');
+  var b2 = bboxOf('ex2');
+
+  var v1 = document.getElementById('v1');
+  v1.innerHTML = '<b>Read the three figures above.</b> Figure 2 is a path and it has the hole, in every browser. ' +
+    'If figure 1 looks like figure 2, this browser applies <code>fill-rule</code> to text. If figure 1 is a solid pair of rings with no cut-out where they cross, it does not. ' +
+    'Figure 3 is the masked blend workaround: it should look like figure 2 and the letters should still be selectable.' +
+    '<br><br>The computed value of <code>fill-rule</code> on figure 1 is <code>' + computed + '</code>, which is what the author wrote. ' +
+    'That is the trap: the property is accepted and reported on a text element whether or not it changes a single pixel, so script cannot be used to find out.';
+
+  var support = {
+    'mix-blend-mode': CSS.supports('mix-blend-mode', 'difference'),
+    'isolation': CSS.supports('isolation', 'isolate'),
+    'fill-rule as CSS': CSS.supports('fill-rule', 'evenodd')
+  };
+
+  var v2 = document.getElementById('v2');
+  v2.innerHTML = '<b>' + navigator.userAgent + '</b>' +
+    'Nothing on this page is a prediction. What it cannot tell you is whether the pixels differ, because ' +
+    '<code>getBBox()</code> reports the same box under both values and there is no API that reports the painted shape. ' +
+    'That is why the sibling probe reads pixels and has a control that must differ.';
+
+  var rows = [
+    ['figure 1 computed fill-rule', computed],
+    ['figure 1 bbox', b1 ? (Math.round(b1.width * 100) / 100) + ' x ' + (Math.round(b1.height * 100) / 100) : 'getBBox threw'],
+    ['figure 2 bbox (the path)', b2 ? (Math.round(b2.width * 100) / 100) + ' x ' + (Math.round(b2.height * 100) / 100) : 'getBBox threw'],
+    ['device pixel ratio', String(window.devicePixelRatio)]
+  ];
+  Object.keys(support).forEach(function (k) { rows.push(['supports ' + k, support[k] ? 'yes' : 'no']); });
+
+  var t = '<tr><th>What</th><th>This browser</th></tr>';
+  rows.forEach(function (r) { t += '<tr><td>' + r[0] + '</td><td><code>' + r[1] + '</code></td></tr>'; });
+  document.getElementById('report').innerHTML = t;
+})();
+</script>
+</body>
+</html>
