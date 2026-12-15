@@ -20,9 +20,7 @@ Controls: the parser puts `<style>` inside `<svg>` in the SVG namespace; moving 
 
 From the files in [results/](results/), 2026-12-15. All runs passed their controls, and the eye agreed with the computed colours on every row.
 
-**HTML `style` and SVG `style` gave the same result in every case, in all three browsers.**
-
-| after `moveBefore()` of a `style` element (HTML or SVG) | Safari Technology Preview 258 | Firefox 164 | Chrome 161 |
+| after `moveBefore()` of a `style` element | Safari Technology Preview 258 | Firefox 164 | Chrome 161 |
 |---|---|---|---|
 | styles the tree it moved into, stops styling the old one | no | yes | yes |
 | cascade order follows its new position | no | yes | yes |
@@ -30,6 +28,8 @@ From the files in [results/](results/), 2026-12-15. All runs passed their contro
 | same `CSSStyleSheet` object afterwards | yes | no, new sheet | no, new sheet |
 | `disabled` and `insertRule()` changes kept | yes | no | no |
 | standalone SVG file, cascade order | no | yes | not run |
+
+**Every cell is the same whether the moved element is an HTML `style` or an SVG `style`.** The browsers disagree on how to move a `style` element, but none of them treats the SVG one differently from the HTML one.
 
 So Safari keeps the sheet but leaves it in the tree the element left (what the specs say today, without moving steps; WebKit bug https://bugs.webkit.org/show_bug.cgi?id=333099). Firefox and Chrome put a sheet in the right place by building a new one, as `appendChild()` does. whatwg/html#13350 asks for the same sheet in the new place, which no browser does yet.
 
