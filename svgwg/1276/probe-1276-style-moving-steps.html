@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Probe svgwg#1276: moveBefore() on HTML and SVG style elements</title>
+<link rel="help" href="https://github.com/w3c/svgwg/issues/1276">
+<link rel="help" href="https://dom.spec.whatwg.org/#move">
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/styling.html#StyleElement">
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/struct.html#UseStyleInheritance">
+<!--
+  Probe for svgwg#1276: what happens to a style element's sheet when the element is moved
+  with moveBefore(), for an HTML style and for an SVG style, side by side in the same browser.
+
+  The observable. For each move the probe reads: whether style.sheet is the same object as
+  before, which styleSheets list (document or shadow root) holds the sheet, and the computed
+  fill of target rects in the old tree and the new tree. Every case is built so that the
+  correct final state shows only green squares, and any red square means a sheet is still
+  styling a tree it left, or does not style the tree it joined.
+
+  Two expectation columns, written before any run:
+   - "with PRs": whatwg/html#13350 + w3c/csswg-drafts#14894 for HTML style, plus the SVG
+     paragraph proposed for #1276 for SVG style. The sheet keeps its identity, disabled flag
+     and insertRule() edits, and moves to the new tree's list in tree order.
+   - "specs today": no moving steps exist for style. DOM's move skips the insertion and
+     removing steps, so nothing updates: the sheet stays in the old tree's list.
+
+  Controls:
+   - ctl_namespace (must hold): the HTML parser puts <style> inside <svg> in the SVG
+     namespace and <style> inside <div> in the HTML namespace. If this fails, the html/svg
+     rows are not testing what they say.
+   - ctl_append (must change): moving with appendChild() rebuilds the sheet (new object,
+     disabled reset, insertRule edits gone). If this fails, the identity checks in the
+     moveBefore rows cannot tell a moved sheet from a rebuilt one.
+   - ctl_unmoved (must not change): a style element that is not moved keeps its sheet when a
+     sibling style is moved.
+
+  The use rows (U*) read the original element's computed style, but the use instance lives in
+  a closed shadow tree that script cannot read, so the instance is checked by eye only. U3 and
+  U4 move the use element or its referenced element, not a style element: they are outside
+  #1276 and show whether SVG has the same gap for use references.
+
+  The standalone rows (S1) load an SVG file into an iframe from a blob: URL. If the page is
+  opened from file:// and the browser refuses access to the iframe, the row reports an error:
+  serve the probe over http(s) instead.
+
+  Do NOT infer from this payload: anything about rendering timing (the squares are looked at
+  after all scripts ran), or anything about link rel=stylesheet (not tested here).
+-->
+<style>
+ body { font: 13px/1.45 -apple-system, system-ui, sans-serif; margin: 1.5rem; max-width: 92rem; }
+ table.cases { border-collapse: collapse; margin: .6rem 0 1.2rem; font-size: 12px; }
+ table.cases > * > tr > th, table.cases > * > tr > td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
+ th { background: #eee; }
+ table.checks { border-collapse: collapse; font-size: 11px; }
+ table.checks td, table.checks th { border: 1px solid #ddd; padding: 1px 4px; }
+ .ok { color: #060; } .bad { color: #a00; font-weight: 700; }
+ .v-prs { color: #060; font-weight: 700; } .v-today { color: #a60; font-weight: 700; }
+ .v-neither, .v-error { color: #a00; font-weight: 700; } .v-both { color: #06c; font-weight: 700; }
+ pre { background: #f5f5f5; padding: .4rem; overflow-x: auto; font-size: 11px; margin: 2px 0; }
+ pre.markup { max-width: 34rem; white-space: pre-wrap; }
+ .cap { font-size: 10px; color: #666; margin-top: 4px; }
+ .host, .docpart { min-height: 4px; }
+ h2 { font-size: 15px; margin-top: 1.6rem; }
+ code { background: #f0f0f0; padding: 0 2px; }
+</style>
+
+<h1>svgwg#1276: moveBefore() on HTML and SVG <code>style</code> elements</h1>
+<p id="status">running…</p>
+
+<p><b>Read the squares:</b> every case is built so that the correct final state shows <b>only green</b>. A red square means a sheet still styles the tree it left, or does not style the tree it joined.</p>
+<p><b>Helpers used in the scripts</b> (the probe provides them, an author would write the long form): <code>$(sel)</code> and <code>$$(sel)</code> query the case's document part; <code>sr1</code>, <code>sr2</code> are open shadow roots attached to <code>&lt;div&gt;</code> hosts; <code>fill(el)</code> is <code>getComputedStyle(el).fill</code>; <code>sheets(root)</code> is <code>Array.from(root.styleSheets)</code>; <code>v</code> is the class suffix (<code>h</code> for the HTML style row, <code>s</code> for the SVG style row), so the two rows never share a class. <code>frameDoc</code> is the standalone SVG document in the iframe.</p>
+<p><b>Expectations:</b> <span class="v-prs">with PRs</span> = whatwg/html#13350 + csswg-drafts#14894 (HTML style) and the paragraph proposed for svgwg#1276 (SVG style). <span class="v-today">specs today</span> = no moving steps for style anywhere, so the sheet stays in the old tree's list. Verdict says which of the two the browser matches.</p>
+
+<table class="cases" id="cases">
+ <thead><tr><th>row</th><th>code (markup and script, as run)</th><th>live case</th><th>checks: got / with PRs / specs today</th><th>verdict</th><th>your eyes</th></tr></thead>
+ <tbody></tbody>
+</table>
+
+<h2>JSON payload</h2>
+<pre id="json">…</pre>
+
+<script>
+const PROBE = 'svgwg-1276-style-moving-steps';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const XHTML_NS = 'http://www.w3.org/1999/xhtml';
+const G = 'rgb(0, 128, 0)', R = 'rgb(255, 0, 0)';
+const HAS_MOVE = typeof Element.prototype.moveBefore === 'function';
+
+const EYE_SQUARES = ['(not checked)', 'only green', 'some red', 'other'];
+const EYE_USE = ['(not checked)', 'use copy green', 'use copy red', 'use copy missing', 'other'];
+
+// Where to look, per case, shown in the "your eyes" cell. "use copy" is the copy of the
+// referenced element that a <use> element draws (SVG calls it the element instance).
+const LOOK_SQUARES = 'Look at every square in this row (document part and shadow roots).';
+const LOOK = {
+  U1: 'Document part. Left square: the original rect. Right square: the copy drawn by <use>. Pick the colour of the right one.',
+  U2: 'Document part. Left square: the original rect. Right square: the copy drawn by <use>. Pick the colour of the right one.',
+  U3: 'The <use> should now be in shadow root 1, which should show two squares. Left: the shadow root\'s own rect. Right: the copy drawn by <use>. The document part should be empty.',
+  U3b: 'The <use> should now be in shadow root 1, which should show two squares. Left: the shadow root\'s own rect. Right: the copy drawn by <use>. The document part should be empty.',
+  U4: 'Document part, right-hand position. The copy drawn by <use> should be gone, so you see the green square behind it. The left position should be empty.',
+  U4b: 'Document part, right-hand position. The copy drawn by <use> should be gone, so you see the green square behind it. The left position should be empty.',
+  S1: 'Look at the square inside the iframe.'
+};
+
+const same = (o) => ({ prs: o, today: o });
+
+// Markup tokens, expanded per variant before the markup is parsed; the expanded text is
+// what the "code" column shows.
+//   {holder} ... {/holder}  -> <div class="holder"> for the HTML row,
+//                              <svg class="holder" width="0" height="0"> for the SVG row
+//   {style}                 -> <style xmlns="http://www.w3.org/1999/xhtml"> (html) or <style> (svg),
+//                              only in the standalone SVG file
+//   $v                      -> class suffix h / s / n
+function suffix(v) { return v === 'svg' ? 's' : v === 'html' ? 'h' : 'n'; }
+function expand(m, v) {
+  return (m || '')
+    .replaceAll('{holder}', v === 'svg' ? '<svg class="holder" width="0" height="0">' : '<div class="holder">')
+    .replaceAll('{/holder}', v === 'svg' ? '</svg>' : '</div>')
+    .replaceAll('{style}', v === 'html' ? '<style xmlns="http://www.w3.org/1999/xhtml">' : '<style>')
+    .replaceAll('$v', suffix(v));
+}
+
+const CASES = [
+  // ------------------------------------------------------------------ controls
+  {
+    id: 'ctl_namespace', variants: ['html', 'svg'], control: true,
+    title: 'parser control: which namespace does <style> get?',
+    doc: `{holder}<style>.cn-$v { }</style>{/holder}`,
+    run: ({ $ }) => ({ style_namespace: $('style').namespaceURI }),
+    want: (v) => same({ style_namespace: v === 'svg' ? SVG_NS : XHTML_NS })
+  },
+  {
+    id: 'ctl_append', variants: ['html', 'svg'], control: true,
+    title: 'must change: appendChild() rebuilds the sheet',
+    doc: `{holder}<style>.ca-$v { fill: red }</style>{/holder}
+{holder}{/holder}`,
+    run: ({ $, $$, v }) => {
+      const style = $('style');
+      const sheet = style.sheet;
+      sheet.disabled = true;
+      sheet.insertRule(`.ca-${v} { fill: green }`, 1);
+      $$('.holder')[1].appendChild(style);
+      return {
+        same_sheet_object: style.sheet === sheet,
+        new_sheet_disabled: style.sheet ? style.sheet.disabled : null,
+        new_sheet_rule_count: style.sheet ? style.sheet.cssRules.length : null
+      };
+    },
+    want: same({ same_sheet_object: false, new_sheet_disabled: false, new_sheet_rule_count: 1 })
+  },
+  {
+    id: 'ctl_unmoved', variants: ['html', 'svg'], control: true, eye: EYE_SQUARES, eyeWant: 'only green',
+    title: 'must not change: the style that stays keeps its sheet',
+    doc: `{holder}<style>.cu-a-$v { fill: green }</style><style>.cu-b-$v { fill: red }</style>{/holder}
+<svg width="30" height="30"><rect class="cu-a-$v" width="30" height="30" fill="red"/></svg>`,
+    shadows: [`{holder}{/holder}`],
+    run: ({ $$, sr1, fill, sheets }) => {
+      const [a, b] = $$('style');
+      const sheetA = a.sheet;
+      sr1.querySelector('.holder').moveBefore(b, null);
+      return {
+        a_same_sheet_object: a.sheet === sheetA,
+        a_in_document_styleSheets: sheets(document).includes(sheetA),
+        target_after: fill($$('rect')[0])
+      };
+    },
+    want: same({ a_same_sheet_object: true, a_in_document_styleSheets: true, target_after: G })
+  },
+
+  // ------------------------------------------------------------------ moves across trees
+  {
+    id: 'X1', variants: ['html', 'svg'], eye: EYE_SQUARES, eyeWant: 'only green',
+    title: 'document to shadow root',
+    doc: `{holder}<style>.d-x1-$v { fill: red } .s-x1-$v { fill: green }</style>{/holder}
+<svg width="30" height="30"><rect class="d-x1-$v" width="30" height="30" fill="green"/></svg>`,
+    shadows: [`{holder}{/holder}
+<svg width="30" height="30"><rect class="s-x1-$v" width="30" height="30" fill="red"/></svg>`],
+    run: ({ $, sr1, fill, sheets }) => {
+      const style = $('style');
+      const sheet = style.sheet;
+      const before = fill($('rect'));
+      sr1.querySelector('.holder').moveBefore(style, null);
+      return {
+        doc_target_before: before,
+        same_sheet_object: style.sheet === sheet,
+        in_document_styleSheets: sheets(document).includes(sheet),
+        in_shadow_styleSheets: sheets(sr1).includes(sheet),
+        doc_target_after: fill($('rect')),
+        shadow_target_after: fill(sr1.querySelector('rect'))
+      };
+    },
+    want: {
+      prs:   { doc_target_before: R, same_sheet_object: true, in_document_styleSheets: false, in_shadow_styleSheets: true,  doc_target_after: G, shadow_target_after: G },
+      today: { doc_target_before: R, same_sheet_object: true, in_document_styleSheets: true,  in_shadow_styleSheets: false, doc_target_after: R, shadow_target_after: R }
+    }
+  },
+  {
+    id: 'X2', variants: ['html', 'svg'], eye: EYE_SQUARES, eyeWant: 'only green',
+    title: 'shadow root to another shadow root',
+    doc: ``,
+    shadows: [
+      `{holder}<style>.a-x2-$v { fill: red } .b-x2-$v { fill: green }</style>{/holder}
+<svg width="30" height="30"><rect class="a-x2-$v" width="30" height="30" fill="green"/></svg>`,
+      `{holder}{/holder}
+<svg width="30" height="30"><rect class="b-x2-$v" width="30" height="30" fill="red"/></svg>`],
+    run: ({ sr1, sr2, fill, sheets }) => {
+      const style = sr1.querySelector('style');
+      const sheet = style.sheet;
+      const before = fill(sr1.querySelector('rect'));
+      sr2.querySelector('.holder').moveBefore(style, null);
+      return {
+        sr1_target_before: before,
+        same_sheet_object: style.sheet === sheet,
+        in_sr1_styleSheets: sheets(sr1).includes(sheet),
+        in_sr2_styleSheets: sheets(sr2).includes(sheet),
+        sr1_target_after: fill(sr1.querySelector('rect')),
+        sr2_target_after: fill(sr2.querySelector('rect'))
+      };
+    },
+    want: {
+      prs:   { sr1_target_before: R, same_sheet_object: true, in_sr1_styleSheets: false, in_sr2_styleSheets: true,  sr1_target_after: G, sr2_target_after: G },
+      today: { sr1_target_before: R, same_sheet_object: true, in_sr1_styleSheets: true,  in_sr2_styleSheets: false, sr1_target_after: R, sr2_target_after: R }
+    }
+  },
+  {
+    id: 'X3', variants: ['html', 'svg'], eye: EYE_SQUARES, eyeWant: 'only green',
+    title: 'disabled sheet, document to shadow root: stays disabled',
+    doc: `{holder}<style>.x3-$v { fill: red }</style>{/holder}
+<svg width="30" height="30"><rect class="x3-$v" width="30" height="30" fill="green"/></svg>`,
+    shadows: [`{holder}{/holder}
+<svg width="30" height="30"><rect class="x3-$v" width="30" height="30" fill="green"/></svg>`],
+    run: ({ $, sr1, fill, sheets }) => {
+      const style = $('style');
+      const sheet = style.sheet;
+      sheet.disabled = true;
+      sr1.querySelector('.holder').moveBefore(style, null);
+      return {
+        same_sheet_object: style.sheet === sheet,
+        disabled_after: style.sheet ? style.sheet.disabled : null,
+        in_shadow_styleSheets: sheets(sr1).includes(sheet),
+        doc_target_after: fill($('rect')),
+        shadow_target_after: fill(sr1.querySelector('rect'))
+      };
+    },
+    want: {
+      prs:   { same_sheet_object: true, disabled_after: true, in_shadow_styleSheets: true,  doc_target_after: G, shadow_target_after: G },
+      today: { same_sheet_object: true, disabled_after: true, in_shadow_styleSheets: false, doc_target_after: G, shadow_target_after: G }
+    }
+  },
+  {
+    id: 'X4', variants: ['html', 'svg'], eye: EYE_SQUARES, eyeWant: 'only green',
+    title: 'shadow root to document',
+    doc: `{holder}{/holder}
+<svg width="30" height="30"><rect class="b-x4-$v" width="30" height="30" fill="red"/></svg>`,
+    shadows: [`{holder}<style>.a-x4-$v { fill: red } .b-x4-$v { fill: green }</style>{/holder}
+<svg width="30" height="30"><rect class="a-x4-$v" width="30" height="30" fill="green"/></svg>`],
+    run: ({ $, sr1, fill, sheets }) => {
+      const style = sr1.querySelector('style');
+      const sheet = style.sheet;
+      const before = fill(sr1.querySelector('rect'));
+      $('.holder').moveBefore(style, null);
+      return {
+        shadow_target_before: before,
+        same_sheet_object: style.sheet === sheet,
+        in_document_styleSheets: sheets(document).includes(sheet),
+        in_shadow_styleSheets: sheets(sr1).includes(sheet),
+        shadow_target_after: fill(sr1.querySelector('rect')),
+        doc_target_after: fill($('rect'))
+      };
+    },
+    want: {
+      prs:   { shadow_target_before: R, same_sheet_object: true, in_document_styleSheets: true,  in_shadow_styleSheets: false, shadow_target_after: G, doc_target_after: G },
+      today: { shadow_target_before: R, same_sheet_object: true, in_document_styleSheets: false, in_shadow_styleSheets: true,  shadow_target_after: R, doc_target_after: R }
+    }
+  },
+  {
+    id: 'X5', variants: ['html', 'svg'], eye: EYE_SQUARES, eyeWant: 'only green',
+    title: 'rule added with insertRule() travels with the sheet',
+    doc: `{holder}<style>.x5-$v { fill: red }</style>{/holder}`,
+    shadows: [`{holder}{/holder}
+<svg width="30" height="30"><rect class="x5-$v" width="30" height="30" fill="red"/></svg>`],
+    run: ({ $, sr1, fill, sheets, v }) => {
+      const style = $('style');
+      const sheet = style.sheet;
+      sheet.insertRule(`.x5-${v} { fill: green }`, 1);
+      sr1.querySelector('.holder').moveBefore(style, null);
+      return {
+        same_sheet_object: style.sheet === sheet,
+        rule_count_after: style.sheet ? style.sheet.cssRules.length : null,
+        in_shadow_styleSheets: sheets(sr1).includes(sheet),
+        shadow_target_after: fill(sr1.querySelector('rect'))
+      };
+    },
+    want: {
+      prs:   { same_sheet_object: true, rule_count_after: 2, in_shadow_styleSheets: true,  shadow_target_after: G },
+      today: { same_sheet_object: true, rule_count_after: 2, in_shadow_styleSheets: false, shadow_target_after: R }
+    }
+  },
+
+  // ------------------------------------------------------------------ cascade order within one tree
+  {
+    id: 'R1', variants: ['html', 'svg'], eye: EYE_SQUARES, eyeWant: 'only green',
+    title: 'cascade order: move the first style after the second, in the document',
+    doc: `{holder}<style>.r1-$v { fill: green }</style><style>.r1-$v { fill: red }</style>{/holder}
+<svg width="30" height="30"><rect class="r1-$v" width="30" height="30" fill="red"/></svg>`,
+    run: ({ $, $$, fill, sheets }) => {
+      const [a, b] = $$('style');
+      const sheetA = a.sheet;
+      const before = fill($('rect'));
+      $('.holder').moveBefore(a, null);
+      const list = sheets(document);
+      return {
+        target_before: before,
+        a_same_sheet_object: a.sheet === sheetA,
+        a_now_after_b_in_styleSheets: list.indexOf(sheetA) > list.indexOf(b.sheet),
+        target_after: fill($('rect'))
+      };
+    },
+    want: {
+      prs:   { target_before: R, a_same_sheet_object: true, a_now_after_b_in_styleSheets: true,  target_after: G },
+      today: { target_before: R, a_same_sheet_object: true, a_now_after_b_in_styleSheets: false, target_after: R }
+    }
+  },
+  {
+    id: 'R2', variants: ['html', 'svg'], eye: EYE_SQUARES, eyeWant: 'only green',
+    title: 'cascade order: same, inside a shadow root',
+    doc: ``,
+    shadows: [`{holder}<style>.r2-$v { fill: green }</style><style>.r2-$v { fill: red }</style>{/holder}
+<svg width="30" height="30"><rect class="r2-$v" width="30" height="30" fill="red"/></svg>`],
+    run: ({ sr1, fill, sheets }) => {
+      const [a, b] = sr1.querySelectorAll('style');
+      const sheetA = a.sheet;
+      const before = fill(sr1.querySelector('rect'));
+      sr1.querySelector('.holder').moveBefore(a, null);
+      const list = sheets(sr1);
+      return {
+        target_before: before,
+        a_same_sheet_object: a.sheet === sheetA,
+        a_now_after_b_in_styleSheets: list.indexOf(sheetA) > list.indexOf(b.sheet),
+        target_after: fill(sr1.querySelector('rect'))
+      };
+    },
+    want: {
+      prs:   { target_before: R, a_same_sheet_object: true, a_now_after_b_in_styleSheets: true,  target_after: G },
+      today: { target_before: R, a_same_sheet_object: true, a_now_after_b_in_styleSheets: false, target_after: R }
+    }
+  },
+
+  // ------------------------------------------------------------------ use elements
+  {
+    id: 'U1', variants: ['html', 'svg'], eye: EYE_USE, eyeWant: 'use copy green',
+    title: 'use: the document sheet styling the referenced rect moves into a shadow root (left = original, right = use instance)',
+    doc: `{holder}<style>.u1-$v { fill: red }</style>{/holder}
+<svg width="70" height="30">
+ <rect id="u1-$v" class="u1-$v" width="30" height="30" fill="green"/>
+ <use href="#u1-$v" x="40"/>
+</svg>`,
+    shadows: [`{holder}{/holder}`],
+    run: ({ $, sr1, fill, sheets }) => {
+      const style = $('style');
+      const before = fill($('rect'));
+      sr1.querySelector('.holder').moveBefore(style, null);
+      return {
+        original_before: before,
+        in_shadow_styleSheets: sheets(sr1).includes(style.sheet),
+        original_after: fill($('rect'))
+      };
+    },
+    want: {
+      prs:   { original_before: R, in_shadow_styleSheets: true,  original_after: G },
+      today: { original_before: R, in_shadow_styleSheets: false, original_after: R }
+    }
+  },
+  {
+    id: 'U2', variants: ['svg'], eye: EYE_USE, eyeWant: 'use copy green',
+    title: 'use: reorder two style elements inside the referenced group (left = original, right = use instance)',
+    doc: `<svg width="70" height="30">
+ <g id="u2-$v">
+  <style>.u2-$v { fill: green }</style>
+  <style>.u2-$v { fill: red }</style>
+  <rect class="u2-$v" width="30" height="30"/>
+ </g>
+ <use href="#u2-$v" x="40"/>
+</svg>`,
+    run: ({ $, $$, fill, sheets }) => {
+      const [a, b] = $$('style');
+      const sheetA = a.sheet;
+      const before = fill($('rect'));
+      $('g').moveBefore(a, null);
+      const list = sheets(document);
+      return {
+        original_before: before,
+        a_now_after_b_in_styleSheets: list.indexOf(sheetA) > list.indexOf(b.sheet),
+        original_after: fill($('rect'))
+      };
+    },
+    want: {
+      prs:   { original_before: R, a_now_after_b_in_styleSheets: true,  original_after: G },
+      today: { original_before: R, a_now_after_b_in_styleSheets: false, original_after: R }
+    }
+  },
+  {
+    id: 'U3', variants: ['none'], eye: EYE_USE, eyeWant: 'use copy green', outside: true,
+    title: 'outside #1276. use element itself moved into a shadow root that has its own #u3: which target does it draw?',
+    doc: `<svg width="70" height="30">
+ <defs><rect id="u3" width="30" height="30" fill="red"/></defs>
+ <use href="#u3" x="40"/>
+</svg>`,
+    shadows: [`<svg class="holder" width="70" height="30">
+ <rect id="u3" width="30" height="30" fill="green"/>
+</svg>`],
+    run: ({ $, sr1 }) => {
+      const use = $('use');
+      sr1.querySelector('.holder').moveBefore(use, null);
+      return { use_moved: use.parentNode === sr1.querySelector('.holder') };
+    },
+    want: same({ use_moved: true })
+  },
+  {
+    id: 'U3b', variants: ['none'], eye: EYE_USE, eyeWant: 'use copy green', outside: true,
+    title: 'outside #1276. same as U3 with appendChild() (remove, then insert)',
+    doc: `<svg width="70" height="30">
+ <defs><rect id="u3b" width="30" height="30" fill="red"/></defs>
+ <use href="#u3b" x="40"/>
+</svg>`,
+    shadows: [`<svg class="holder" width="70" height="30">
+ <rect id="u3b" width="30" height="30" fill="green"/>
+</svg>`],
+    run: ({ $, sr1 }) => {
+      const use = $('use');
+      sr1.querySelector('.holder').appendChild(use);
+      return { use_moved: use.parentNode === sr1.querySelector('.holder') };
+    },
+    want: same({ use_moved: true })
+  },
+  {
+    id: 'U4', variants: ['none'], eye: EYE_USE, eyeWant: 'use copy missing', outside: true,
+    title: 'outside #1276. the referenced rect moves into a shadow root: the use instance should go (green behind it)',
+    doc: `<svg width="70" height="30">
+ <rect x="40" width="30" height="30" fill="green"/>
+ <rect id="u4" width="30" height="30" fill="red"/>
+ <use href="#u4" x="40"/>
+</svg>`,
+    shadows: [`<svg class="holder" width="0" height="0"></svg>`],
+    run: ({ $, sr1 }) => {
+      const target = $('#u4');
+      sr1.querySelector('.holder').moveBefore(target, null);
+      return { referenced_rect_left_document: !document.getElementById('u4') };
+    },
+    want: same({ referenced_rect_left_document: true })
+  },
+  {
+    id: 'U4b', variants: ['none'], eye: EYE_USE, eyeWant: 'use copy missing', outside: true,
+    title: 'outside #1276. same as U4 with appendChild()',
+    doc: `<svg width="70" height="30">
+ <rect x="40" width="30" height="30" fill="green"/>
+ <rect id="u4b" width="30" height="30" fill="red"/>
+ <use href="#u4b" x="40"/>
+</svg>`,
+    shadows: [`<svg class="holder" width="0" height="0"></svg>`],
+    run: ({ $, sr1 }) => {
+      const target = $('#u4b');
+      sr1.querySelector('.holder').appendChild(target);
+      return { referenced_rect_left_document: !document.getElementById('u4b') };
+    },
+    want: same({ referenced_rect_left_document: true })
+  },
+
+  // ------------------------------------------------------------------ standalone SVG document
+  {
+    id: 'S1', variants: ['html', 'svg'], eye: EYE_SQUARES, eyeWant: 'only green',
+    variantLabel: { html: 'XHTML style in an SVG file', svg: 'SVG style in an SVG file' },
+    title: 'standalone SVG file: cascade order after moving the first style after the second',
+    frame: `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+ <g class="holder">
+  {style}.r { fill: green }</style>
+  {style}.r { fill: red }</style>
+ </g>
+ <rect class="r" x="5" y="5" width="30" height="30" fill="red"/>
+</svg>`,
+    run: ({ frameDoc, fill, sheets }) => {
+      const [a, b] = frameDoc.querySelectorAll('style');
+      const sheetA = a.sheet;
+      const before = fill(frameDoc.querySelector('rect'));
+      frameDoc.querySelector('.holder').moveBefore(a, null);
+      const list = sheets(frameDoc);
+      return {
+        style_namespace: a.namespaceURI,
+        target_before: before,
+        a_same_sheet_object: a.sheet === sheetA,
+        a_now_after_b_in_styleSheets: list.indexOf(sheetA) > list.indexOf(b.sheet),
+        target_after: fill(frameDoc.querySelector('rect'))
+      };
+    },
+    want: (v) => ({
+      prs:   { style_namespace: v === 'svg' ? SVG_NS : XHTML_NS, target_before: R, a_same_sheet_object: true, a_now_after_b_in_styleSheets: true,  target_after: G },
+      today: { style_namespace: v === 'svg' ? SVG_NS : XHTML_NS, target_before: R, a_same_sheet_object: true, a_now_after_b_in_styleSheets: false, target_after: R }
+    })
+  }
+];
+
+// ------------------------------------------------------------------ building and running
+function mk(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function markupCell(text) { const p = mk('pre', 'markup'); p.textContent = text; return p; }
+
+function codeText(c, v) {
+  const parts = [];
+  if (c.frame) {
+    parts.push('<!-- the SVG file loaded in the iframe -->\n' + expand(c.frame, v));
+  } else {
+    parts.push('<!-- document part -->\n' + (expand(c.doc, v) || '(empty)'));
+    (c.shadows || []).forEach((m, i) =>
+      parts.push(`<!-- shadow root ${i + 1}, open, on a <div> host -->\n` + (expand(m, v) || '(empty)')));
+  }
+  parts.push('// script, run once after the markup is in place\n' + c.run.toString());
+  return parts.join('\n\n');
+}
+
+function buildLive(c, v, cell) {
+  cell.append(mk('div', 'cap', 'document part'));
+  const docPart = mk('div', 'docpart');
+  cell.append(docPart);
+  docPart.innerHTML = expand(c.doc, v);
+  const srs = (c.shadows || []).map((m, i) => {
+    cell.append(mk('div', 'cap', 'shadow root ' + (i + 1)));
+    const host = mk('div', 'host');
+    cell.append(host);
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = expand(m, v);
+    return sr;
+  });
+  return {
+    $: (s) => docPart.querySelector(s),
+    $$: (s) => [...docPart.querySelectorAll(s)],
+    sr1: srs[0], sr2: srs[1],
+    fill: (el) => getComputedStyle(el).fill,
+    sheets: (root) => Array.from(root.styleSheets),
+    v: suffix(v)
+  };
+}
+
+function buildFrame(c, v, cell) {
+  return new Promise((resolve) => {
+    cell.append(mk('div', 'cap', 'standalone SVG document (iframe, blob: URL)'));
+    const f = document.createElement('iframe');
+    f.width = 60; f.height = 60; f.style.border = '1px solid #ccc';
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      let d = null;
+      try { d = f.contentDocument; } catch (e) { d = null; }
+      resolve({
+        frameDoc: d,
+        fill: (el) => d.defaultView.getComputedStyle(el).fill,
+        sheets: (root) => Array.from(root.styleSheets),
+        v: suffix(v)
+      });
+    };
+    f.onload = finish;
+    setTimeout(finish, 5000);
+    f.src = URL.createObjectURL(new Blob([expand(c.frame, v)], { type: 'image/svg+xml' }));
+    cell.append(f);
+  });
+}
+
+const fmt = (x) => x === G ? 'green' : x === R ? 'red' : x === SVG_NS ? 'SVG ns' : x === XHTML_NS ? 'HTML ns' : JSON.stringify(x);
+const matchesAll = (got, w) => !!got && Object.keys(w).every((k) => got[k] === w[k]);
+
+const ROWS = [];
+
+async function runCase(c, v, tbody) {
+  const key = c.id + '-' + v;
+  const tr = tbody.insertRow();
+  const label = (c.variantLabel && c.variantLabel[v]) ||
+    (v === 'html' ? 'HTML style' : v === 'svg' ? 'SVG style (inline in HTML)' : 'no style element');
+  const head = tr.insertCell();
+  head.append(mk('b', '', key), mk('div', '', label), mk('div', 'cap', c.title));
+  tr.insertCell().append(markupCell(codeText(c, v)));
+  const live = tr.insertCell();
+  const checksCell = tr.insertCell();
+  const verdictCell = tr.insertCell();
+  const eyeCell = tr.insertCell();
+
+  const want = typeof c.want === 'function' ? c.want(v) : c.want;
+  const row = { id: key, case: c.id, variant: v, control: !!c.control, outside_1276: !!c.outside,
+                title: c.title, got: null, error: null,
+                want_with_prs: want.prs, want_specs_today: want.today };
+  ROWS.push(row);
+
+  let env;
+  try {
+    env = c.frame ? await buildFrame(c, v, live) : buildLive(c, v, live);
+    row.got = await c.run(env);
+  } catch (e) {
+    row.error = e.name + ': ' + e.message + (c.frame && env && !env.frameDoc ? ' (the iframe document is not reachable: serve the probe over http(s))' : '');
+  }
+
+  const prs = matchesAll(row.got, want.prs), today = matchesAll(row.got, want.today);
+  row.verdict = row.error ? 'error' : prs && today ? 'both' : prs ? 'matches-prs' : today ? 'matches-specs-today' : 'neither';
+
+  if (row.error) checksCell.append(mk('span', 'bad', row.error));
+  else {
+    const t = mk('table', 'checks');
+    t.innerHTML = '<tr><th>check</th><th>got</th><th>with PRs</th><th>specs today</th></tr>';
+    for (const k of Object.keys(want.prs)) {
+      const r = t.insertRow();
+      r.insertCell().textContent = k;
+      const g = r.insertCell(); g.textContent = fmt(row.got[k]);
+      g.className = row.got[k] === want.prs[k] ? 'ok' : 'bad';
+      r.insertCell().textContent = fmt(want.prs[k]);
+      r.insertCell().textContent = fmt(want.today[k]);
+    }
+    checksCell.append(t);
+  }
+  const cls = { 'both': 'v-both', 'matches-prs': 'v-prs', 'matches-specs-today': 'v-today' }[row.verdict] || 'v-neither';
+  verdictCell.append(mk('span', cls, row.verdict));
+
+  if (c.eye && row.error) {
+    eyeCell.append(mk('span', 'bad', 'the script stopped, nothing moved: no eye check for this row'));
+  } else if (c.eye) {
+    eyeCell.append(mk('div', 'cap', LOOK[c.id] || LOOK_SQUARES));
+    row.eye = { choice: '(not checked)', want: c.eyeWant, agrees: null };
+    const sel = document.createElement('select');
+    for (const o of c.eye) sel.append(new Option(o, o));
+    sel.addEventListener('change', () => {
+      row.eye.choice = sel.value;
+      row.eye.agrees = sel.value === '(not checked)' ? null : sel.value === c.eyeWant;
+      render();
+    });
+    eyeCell.append(sel, mk('div', 'cap', 'correct: ' + c.eyeWant));
+  } else {
+    eyeCell.append(mk('span', 'cap', '(script only)'));
+  }
+}
+
+function engineHint(ua) {
+  if (/Firefox\//.test(ua)) return 'gecko';
+  if (/(Chrome|Chromium|Edg)\//.test(ua)) return 'blink';
+  if (/AppleWebKit\//.test(ua)) return 'webkit';
+  return 'unknown';
+}
+const asciiJSON = (o) => JSON.stringify(o, null, 1)
+  .replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
+let FINISHED = false;
+function render() {
+  if (!FINISHED) return;
+  const controls = ROWS.filter((r) => r.control);
+  const count = {};
+  for (const r of ROWS) count[r.verdict] = (count[r.verdict] || 0) + 1;
+  const payload = {
+    probe: PROBE,
+    probe_version: 2,
+    run_at: new Date().toISOString(),
+    user_agent: navigator.userAgent,
+    engine_hint: engineHint(navigator.userAgent),
+    character_set: document.characterSet,
+    page_url_scheme: location.protocol,
+    moveBefore_supported: HAS_MOVE,
+    controls_passed: controls.length > 0 && controls.every((r) => r.verdict === 'both'),
+    verdict_counts: count,
+    eye_checked: ROWS.filter((r) => r.eye && r.eye.agrees !== null).length,
+    eye_total: ROWS.filter((r) => r.eye).length,
+    rows: ROWS
+  };
+  document.getElementById('json').textContent = asciiJSON(payload);
+}
+
+(async () => {
+  if (!HAS_MOVE) {
+    const warn = mk('p', 'bad', 'moveBefore() is not available in this browser, so every row that moves something will stop with an error. In Safari: Develop > Feature Flags > "DOM moveBefore()", then reload.');
+    warn.style.cssText = 'font-size:15px;border:2px solid #a00;padding:.5rem';
+    document.getElementById('status').after(warn);
+  }
+  const tbody = document.querySelector('#cases tbody');
+  for (const c of CASES) for (const v of c.variants) await runCase(c, v, tbody);
+  FINISHED = true;
+  render();
+  document.getElementById('status').textContent =
+    'done. moveBefore ' + (HAS_MOVE ? 'supported' : 'NOT supported in this browser') +
+    '. Now set "your eyes" on each row, then Download JSON.';
+})();
+</script>
+
+<script>
+// ---------------------------------------------------------------------------
+// Payload buttons. CANONICAL SOURCE: templates/probe-payload-buttons.html
+//
+// Do NOT hand-edit this block inside a probe. Edit the canonical file and run
+//     python3 tools/sync-probe-buttons.py --apply
+// which rewrites this block in templates/probe-template.html and in every
+// attributes/**/examples/probe-*.html, dom/**, elements/**. Before this tool
+// existed the 38 probes carried 9 different variants of it.
+//
+// Self-contained on purpose: it finds the payload <pre> itself (by #json, else
+// the last <pre> on the page), so it works with every probe style without
+// touching the probe's own logic.
+//
+// Two buttons:
+//   Copy JSON payload: clipboard, for pasting into a conversation or an editor.
+//   Download JSON: writes a correctly-named file where the browser supports
+//     it. MiniBrowser had no download UI until Karl added one on 2026-08-16;
+//     older builds render the blob instead of saving it, and Copy is the
+//     route there.
+//
+// Prefer the download where it works, because a saved file can be read selectively
+// and a pasted one cannot. But the Copy path is now safe too: probes render their
+// payload as ASCII-only JSON (\uXXXX escapes), so a clipboard-and-editor round trip
+// cannot change a byte. That mattered on 2026-08-15, when pasting a payload into a
+// text file re-encoded an em dash in a verdict key and made the row look missing.
+//
+// The downloaded bytes are IDENTICAL to what the page displays. Nothing is
+// injected at save time, so a pasted payload and a saved payload are the same
+// artifact; the run date lives in the filename instead.
+// ---------------------------------------------------------------------------
+(function () {
+  const pre = document.getElementById('json')
+    || [...document.querySelectorAll('pre')].pop();
+  if (!pre) return;
+
+  const bar = document.createElement('p');
+  bar.style.cssText = 'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+
+  const mkBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'font:inherit;padding:.3rem .8rem;cursor:pointer';
+    return b;
+  };
+  const copyBtn = mkBtn('Copy JSON payload');
+  const dlBtn = mkBtn('Download JSON');
+
+  const state = document.createElement('span');
+  state.setAttribute('role', 'status');
+  state.setAttribute('aria-live', 'polite');
+  state.style.cssText = 'font-size:12px;font-weight:700';
+
+  bar.append(copyBtn, dlBtn, state);
+  pre.parentNode.insertBefore(bar, pre);
+
+  const say = (msg, ok) => {
+    state.textContent = msg;
+    state.style.color = ok ? '#060' : '#a00';
+  };
+
+  // Refuse to hand over a payload the probe has not finished writing.
+  const payloadText = () => {
+    const text = pre.textContent.trim();
+    return (!text || text === '…') ? null : text;
+  };
+
+  // Browser + version for the filename. Order matters: Edge's UA contains
+  // "Chrome", and Chrome's contains "Safari", so the specific tests come first.
+  const browserTag = (ua, hint) => {
+    let m;
+    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'firefox-' + m[1];
+    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'edge-' + m[1];
+    if ((m = /(?:Chrome|Chromium)\/([\d.]+)/.exec(ua))) return 'chrome-' + m[1];
+    if ((m = /Version\/([\d.]+)[^)]*Safari/.exec(ua))) return 'safari-' + m[1];
+    if (/AppleWebKit/.test(ua)) return 'webkit-unknown-version';
+    return (hint || 'unknown') + '-unknown-version';
+  };
+
+  const slug = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // run-<date>-<browser>-<version>-<probe>.json, matching the naming already
+  // used under <family>/reports/.
+  const suggestedFilename = (text) => {
+    let probe = '', ua = navigator.userAgent, hint = '';
+    try {
+      const p = JSON.parse(text);
+      probe = p.probe || '';
+      ua = p.user_agent || ua;
+      hint = p.engine_hint || '';
+    } catch (e) {
+      // A payload that is not valid JSON is worth saving anyway, so fall back to
+      // the document title so the file is still identifiable.
+      probe = (document.title || 'probe').toLowerCase();
+    }
+    if (!probe) probe = (document.title || 'probe').toLowerCase();
+    const d = new Date();
+    const date = [d.getFullYear(),
+                  String(d.getMonth() + 1).padStart(2, '0'),
+                  String(d.getDate()).padStart(2, '0')].join('-');
+    return ['run', date, browserTag(ua, hint), slug(probe)].join('-') + '.json';
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    // The async Clipboard API is frequently unavailable on file:// pages, so
+    // fall back to execCommand, and then to simply leaving the payload
+    // selected so ⌘C works.
+    try {
+      await navigator.clipboard.writeText(text);
+      say('copied ' + text.length.toLocaleString() + ' characters', true);
+      return;
+    } catch (e) { /* fall through to the selection path */ }
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    say(ok ? 'copied ' + text.length.toLocaleString() + ' characters (fallback)'
+           : 'clipboard blocked. The payload is selected, press ⌘C', ok);
+  });
+
+  dlBtn.addEventListener('click', () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    const name = suggestedFilename(text);
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      // Revoke on a timer rather than immediately: some engines have not
+      // finished reading the blob when click() returns.
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 10000);
+      // NOT "saved". Nothing here can tell whether a file was actually written:
+      // `'download' in HTMLAnchorElement.prototype` is true even in a browser with
+      // no download UI at all, so there is no feature test to run. MiniBrowser is
+      // exactly that case: the click renders the blob instead of saving it, and
+      // this used to claim success anyway (2026-08-15). Say what was attempted and
+      // let the person looking at their Downloads folder be the judge.
+      say('requested ' + name + '. If nothing appears in Downloads this browser has no '
+          + 'download UI: use Copy instead, the payload is ASCII-only so it survives any '
+          + 'editor', true);
+    } catch (e) {
+      say('download blocked (' + e.name + '). Use Copy instead', false);
+    }
+  });
+})();
+</script>
+</html>

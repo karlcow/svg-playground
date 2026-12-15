@@ -1,0 +1,930 @@
+{
+ "probe": "svgwg-1276-style-moving-steps",
+ "probe_version": 2,
+ "run_at": "2026-12-15T01:39:09.307Z",
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:164.0) Gecko/20100101 Firefox/164.0",
+ "engine_hint": "gecko",
+ "character_set": "UTF-8",
+ "page_url_scheme": "file:",
+ "moveBefore_supported": true,
+ "controls_passed": true,
+ "verdict_counts": {
+  "both": 10,
+  "neither": 17,
+  "matches-prs": 2
+ },
+ "eye_checked": 25,
+ "eye_total": 25,
+ "rows": [
+  {
+   "id": "ctl_namespace-html",
+   "case": "ctl_namespace",
+   "variant": "html",
+   "control": true,
+   "outside_1276": false,
+   "title": "parser control: which namespace does <style> get?",
+   "got": {
+    "style_namespace": "http://www.w3.org/1999/xhtml"
+   },
+   "error": null,
+   "want_with_prs": {
+    "style_namespace": "http://www.w3.org/1999/xhtml"
+   },
+   "want_specs_today": {
+    "style_namespace": "http://www.w3.org/1999/xhtml"
+   },
+   "verdict": "both"
+  },
+  {
+   "id": "ctl_namespace-svg",
+   "case": "ctl_namespace",
+   "variant": "svg",
+   "control": true,
+   "outside_1276": false,
+   "title": "parser control: which namespace does <style> get?",
+   "got": {
+    "style_namespace": "http://www.w3.org/2000/svg"
+   },
+   "error": null,
+   "want_with_prs": {
+    "style_namespace": "http://www.w3.org/2000/svg"
+   },
+   "want_specs_today": {
+    "style_namespace": "http://www.w3.org/2000/svg"
+   },
+   "verdict": "both"
+  },
+  {
+   "id": "ctl_append-html",
+   "case": "ctl_append",
+   "variant": "html",
+   "control": true,
+   "outside_1276": false,
+   "title": "must change: appendChild() rebuilds the sheet",
+   "got": {
+    "same_sheet_object": false,
+    "new_sheet_disabled": false,
+    "new_sheet_rule_count": 1
+   },
+   "error": null,
+   "want_with_prs": {
+    "same_sheet_object": false,
+    "new_sheet_disabled": false,
+    "new_sheet_rule_count": 1
+   },
+   "want_specs_today": {
+    "same_sheet_object": false,
+    "new_sheet_disabled": false,
+    "new_sheet_rule_count": 1
+   },
+   "verdict": "both"
+  },
+  {
+   "id": "ctl_append-svg",
+   "case": "ctl_append",
+   "variant": "svg",
+   "control": true,
+   "outside_1276": false,
+   "title": "must change: appendChild() rebuilds the sheet",
+   "got": {
+    "same_sheet_object": false,
+    "new_sheet_disabled": false,
+    "new_sheet_rule_count": 1
+   },
+   "error": null,
+   "want_with_prs": {
+    "same_sheet_object": false,
+    "new_sheet_disabled": false,
+    "new_sheet_rule_count": 1
+   },
+   "want_specs_today": {
+    "same_sheet_object": false,
+    "new_sheet_disabled": false,
+    "new_sheet_rule_count": 1
+   },
+   "verdict": "both"
+  },
+  {
+   "id": "ctl_unmoved-html",
+   "case": "ctl_unmoved",
+   "variant": "html",
+   "control": true,
+   "outside_1276": false,
+   "title": "must not change: the style that stays keeps its sheet",
+   "got": {
+    "a_same_sheet_object": true,
+    "a_in_document_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "a_same_sheet_object": true,
+    "a_in_document_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "a_same_sheet_object": true,
+    "a_in_document_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "verdict": "both",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "ctl_unmoved-svg",
+   "case": "ctl_unmoved",
+   "variant": "svg",
+   "control": true,
+   "outside_1276": false,
+   "title": "must not change: the style that stays keeps its sheet",
+   "got": {
+    "a_same_sheet_object": true,
+    "a_in_document_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "a_same_sheet_object": true,
+    "a_in_document_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "a_same_sheet_object": true,
+    "a_in_document_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "verdict": "both",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "X1-html",
+   "case": "X1",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "document to shadow root",
+   "got": {
+    "doc_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": false,
+    "in_document_styleSheets": false,
+    "in_shadow_styleSheets": false,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "doc_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_document_styleSheets": false,
+    "in_shadow_styleSheets": true,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "doc_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_document_styleSheets": true,
+    "in_shadow_styleSheets": false,
+    "doc_target_after": "rgb(255, 0, 0)",
+    "shadow_target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "X1-svg",
+   "case": "X1",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "document to shadow root",
+   "got": {
+    "doc_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": false,
+    "in_document_styleSheets": false,
+    "in_shadow_styleSheets": false,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "doc_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_document_styleSheets": false,
+    "in_shadow_styleSheets": true,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "doc_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_document_styleSheets": true,
+    "in_shadow_styleSheets": false,
+    "doc_target_after": "rgb(255, 0, 0)",
+    "shadow_target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "X2-html",
+   "case": "X2",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "shadow root to another shadow root",
+   "got": {
+    "sr1_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": false,
+    "in_sr1_styleSheets": false,
+    "in_sr2_styleSheets": false,
+    "sr1_target_after": "rgb(0, 128, 0)",
+    "sr2_target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "sr1_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_sr1_styleSheets": false,
+    "in_sr2_styleSheets": true,
+    "sr1_target_after": "rgb(0, 128, 0)",
+    "sr2_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "sr1_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_sr1_styleSheets": true,
+    "in_sr2_styleSheets": false,
+    "sr1_target_after": "rgb(255, 0, 0)",
+    "sr2_target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "X2-svg",
+   "case": "X2",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "shadow root to another shadow root",
+   "got": {
+    "sr1_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": false,
+    "in_sr1_styleSheets": false,
+    "in_sr2_styleSheets": false,
+    "sr1_target_after": "rgb(0, 128, 0)",
+    "sr2_target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "sr1_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_sr1_styleSheets": false,
+    "in_sr2_styleSheets": true,
+    "sr1_target_after": "rgb(0, 128, 0)",
+    "sr2_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "sr1_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_sr1_styleSheets": true,
+    "in_sr2_styleSheets": false,
+    "sr1_target_after": "rgb(255, 0, 0)",
+    "sr2_target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "X3-html",
+   "case": "X3",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "disabled sheet, document to shadow root: stays disabled",
+   "got": {
+    "same_sheet_object": false,
+    "disabled_after": false,
+    "in_shadow_styleSheets": false,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(255, 0, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "same_sheet_object": true,
+    "disabled_after": true,
+    "in_shadow_styleSheets": true,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "same_sheet_object": true,
+    "disabled_after": true,
+    "in_shadow_styleSheets": false,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "some red",
+    "want": "only green",
+    "agrees": false
+   }
+  },
+  {
+   "id": "X3-svg",
+   "case": "X3",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "disabled sheet, document to shadow root: stays disabled",
+   "got": {
+    "same_sheet_object": false,
+    "disabled_after": false,
+    "in_shadow_styleSheets": false,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(255, 0, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "same_sheet_object": true,
+    "disabled_after": true,
+    "in_shadow_styleSheets": true,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "same_sheet_object": true,
+    "disabled_after": true,
+    "in_shadow_styleSheets": false,
+    "doc_target_after": "rgb(0, 128, 0)",
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "some red",
+    "want": "only green",
+    "agrees": false
+   }
+  },
+  {
+   "id": "X4-html",
+   "case": "X4",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "shadow root to document",
+   "got": {
+    "shadow_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": false,
+    "in_document_styleSheets": false,
+    "in_shadow_styleSheets": false,
+    "shadow_target_after": "rgb(0, 128, 0)",
+    "doc_target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "shadow_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_document_styleSheets": true,
+    "in_shadow_styleSheets": false,
+    "shadow_target_after": "rgb(0, 128, 0)",
+    "doc_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "shadow_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_document_styleSheets": false,
+    "in_shadow_styleSheets": true,
+    "shadow_target_after": "rgb(255, 0, 0)",
+    "doc_target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "X4-svg",
+   "case": "X4",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "shadow root to document",
+   "got": {
+    "shadow_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": false,
+    "in_document_styleSheets": false,
+    "in_shadow_styleSheets": false,
+    "shadow_target_after": "rgb(0, 128, 0)",
+    "doc_target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "shadow_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_document_styleSheets": true,
+    "in_shadow_styleSheets": false,
+    "shadow_target_after": "rgb(0, 128, 0)",
+    "doc_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "shadow_target_before": "rgb(255, 0, 0)",
+    "same_sheet_object": true,
+    "in_document_styleSheets": false,
+    "in_shadow_styleSheets": true,
+    "shadow_target_after": "rgb(255, 0, 0)",
+    "doc_target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "X5-html",
+   "case": "X5",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "rule added with insertRule() travels with the sheet",
+   "got": {
+    "same_sheet_object": false,
+    "rule_count_after": 1,
+    "in_shadow_styleSheets": false,
+    "shadow_target_after": "rgb(255, 0, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "same_sheet_object": true,
+    "rule_count_after": 2,
+    "in_shadow_styleSheets": true,
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "same_sheet_object": true,
+    "rule_count_after": 2,
+    "in_shadow_styleSheets": false,
+    "shadow_target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "some red",
+    "want": "only green",
+    "agrees": false
+   }
+  },
+  {
+   "id": "X5-svg",
+   "case": "X5",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "rule added with insertRule() travels with the sheet",
+   "got": {
+    "same_sheet_object": false,
+    "rule_count_after": 1,
+    "in_shadow_styleSheets": false,
+    "shadow_target_after": "rgb(255, 0, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "same_sheet_object": true,
+    "rule_count_after": 2,
+    "in_shadow_styleSheets": true,
+    "shadow_target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "same_sheet_object": true,
+    "rule_count_after": 2,
+    "in_shadow_styleSheets": false,
+    "shadow_target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "some red",
+    "want": "only green",
+    "agrees": false
+   }
+  },
+  {
+   "id": "R1-html",
+   "case": "R1",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "cascade order: move the first style after the second, in the document",
+   "got": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": false,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "R1-svg",
+   "case": "R1",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "cascade order: move the first style after the second, in the document",
+   "got": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": false,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "R2-html",
+   "case": "R2",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "cascade order: same, inside a shadow root",
+   "got": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": false,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "R2-svg",
+   "case": "R2",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "cascade order: same, inside a shadow root",
+   "got": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": false,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "U1-html",
+   "case": "U1",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "use: the document sheet styling the referenced rect moves into a shadow root (left = original, right = use instance)",
+   "got": {
+    "original_before": "rgb(255, 0, 0)",
+    "in_shadow_styleSheets": true,
+    "original_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "original_before": "rgb(255, 0, 0)",
+    "in_shadow_styleSheets": true,
+    "original_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "original_before": "rgb(255, 0, 0)",
+    "in_shadow_styleSheets": false,
+    "original_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "matches-prs",
+   "eye": {
+    "choice": "use copy green",
+    "want": "use copy green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "U1-svg",
+   "case": "U1",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "use: the document sheet styling the referenced rect moves into a shadow root (left = original, right = use instance)",
+   "got": {
+    "original_before": "rgb(255, 0, 0)",
+    "in_shadow_styleSheets": true,
+    "original_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "original_before": "rgb(255, 0, 0)",
+    "in_shadow_styleSheets": true,
+    "original_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "original_before": "rgb(255, 0, 0)",
+    "in_shadow_styleSheets": false,
+    "original_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "matches-prs",
+   "eye": {
+    "choice": "use copy green",
+    "want": "use copy green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "U2-svg",
+   "case": "U2",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "use: reorder two style elements inside the referenced group (left = original, right = use instance)",
+   "got": {
+    "original_before": "rgb(255, 0, 0)",
+    "a_now_after_b_in_styleSheets": false,
+    "original_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "original_before": "rgb(255, 0, 0)",
+    "a_now_after_b_in_styleSheets": true,
+    "original_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "original_before": "rgb(255, 0, 0)",
+    "a_now_after_b_in_styleSheets": false,
+    "original_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "use copy green",
+    "want": "use copy green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "U3-none",
+   "case": "U3",
+   "variant": "none",
+   "control": false,
+   "outside_1276": true,
+   "title": "outside #1276. use element itself moved into a shadow root that has its own #u3: which target does it draw?",
+   "got": {
+    "use_moved": true
+   },
+   "error": null,
+   "want_with_prs": {
+    "use_moved": true
+   },
+   "want_specs_today": {
+    "use_moved": true
+   },
+   "verdict": "both",
+   "eye": {
+    "choice": "use copy green",
+    "want": "use copy green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "U3b-none",
+   "case": "U3b",
+   "variant": "none",
+   "control": false,
+   "outside_1276": true,
+   "title": "outside #1276. same as U3 with appendChild() (remove, then insert)",
+   "got": {
+    "use_moved": true
+   },
+   "error": null,
+   "want_with_prs": {
+    "use_moved": true
+   },
+   "want_specs_today": {
+    "use_moved": true
+   },
+   "verdict": "both",
+   "eye": {
+    "choice": "use copy green",
+    "want": "use copy green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "U4-none",
+   "case": "U4",
+   "variant": "none",
+   "control": false,
+   "outside_1276": true,
+   "title": "outside #1276. the referenced rect moves into a shadow root: the use instance should go (green behind it)",
+   "got": {
+    "referenced_rect_left_document": true
+   },
+   "error": null,
+   "want_with_prs": {
+    "referenced_rect_left_document": true
+   },
+   "want_specs_today": {
+    "referenced_rect_left_document": true
+   },
+   "verdict": "both",
+   "eye": {
+    "choice": "use copy green",
+    "want": "use copy missing",
+    "agrees": false
+   }
+  },
+  {
+   "id": "U4b-none",
+   "case": "U4b",
+   "variant": "none",
+   "control": false,
+   "outside_1276": true,
+   "title": "outside #1276. same as U4 with appendChild()",
+   "got": {
+    "referenced_rect_left_document": true
+   },
+   "error": null,
+   "want_with_prs": {
+    "referenced_rect_left_document": true
+   },
+   "want_specs_today": {
+    "referenced_rect_left_document": true
+   },
+   "verdict": "both",
+   "eye": {
+    "choice": "use copy green",
+    "want": "use copy missing",
+    "agrees": false
+   }
+  },
+  {
+   "id": "S1-html",
+   "case": "S1",
+   "variant": "html",
+   "control": false,
+   "outside_1276": false,
+   "title": "standalone SVG file: cascade order after moving the first style after the second",
+   "got": {
+    "style_namespace": "http://www.w3.org/1999/xhtml",
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": false,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "style_namespace": "http://www.w3.org/1999/xhtml",
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "style_namespace": "http://www.w3.org/1999/xhtml",
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  },
+  {
+   "id": "S1-svg",
+   "case": "S1",
+   "variant": "svg",
+   "control": false,
+   "outside_1276": false,
+   "title": "standalone SVG file: cascade order after moving the first style after the second",
+   "got": {
+    "style_namespace": "http://www.w3.org/2000/svg",
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": false,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "error": null,
+   "want_with_prs": {
+    "style_namespace": "http://www.w3.org/2000/svg",
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": true,
+    "target_after": "rgb(0, 128, 0)"
+   },
+   "want_specs_today": {
+    "style_namespace": "http://www.w3.org/2000/svg",
+    "target_before": "rgb(255, 0, 0)",
+    "a_same_sheet_object": true,
+    "a_now_after_b_in_styleSheets": false,
+    "target_after": "rgb(255, 0, 0)"
+   },
+   "verdict": "neither",
+   "eye": {
+    "choice": "only green",
+    "want": "only green",
+    "agrees": true
+   }
+  }
+ ]
+}
