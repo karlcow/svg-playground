@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Probe: per-axis viewBox synthesis for SVG used as an image (svgwg#249 and its follow-up issue)</title>
+<link rel="help" href="https://github.com/w3c/svgwg/issues/249">
+<!--
+  Probe for the follow-up issue to svgwg#249 (viewBox synthesis). Replaces the 2026-10-15 visual page,
+  which saved nothing. Drafted 2026-10-27, no results yet.
+
+  What the page can measure by itself: whether each image loaded, its naturalWidth and naturalHeight,
+  and the size it was laid out at (120 x 80).
+  What it CANNOT measure: whether the content is scaled. It cannot read pixels of an <img>, and drawImage()
+  is a different path for an SVG without a natural size. So the person running the probe looks at each
+  case and says whether the blue rectangle exactly fills the red outline. The outline is where the rectangle
+  must be under Gecko's rule (each axis on its own, a percentage or a missing or invalid value is 100% of
+  the image size, a 0 or 0% on either axis turns the synthesis off).
+
+  Controls:
+   - A and B are the known cases (both lengths, neither set). They must be marked "yes" in every engine.
+   - A_again is A a second time. Its mark must equal A's.
+   - Z_wrong is a case whose outline is deliberately in the wrong place. The correct mark is "no".
+     If it is marked "yes" the marks were not made by looking.
+
+  Predictions written before this run (from the 2026-10-15 screenshots): Firefox 160 "yes" for all of A to J.
+  Chrome 157 "yes" for all except G. Safari 27.0 "yes" for A, B, H, I, J and "no" for C, D, E, F, G.
+
+  Mark every case. The JSON appears when all cases are marked. Copy or download it at the bottom.
+
+  v2, 2026-12-10 (v1 kept as probe-per-axis.html.bak; rows A to J unchanged). Rows K to X answer Nikolas's
+  review of svgwg PR #1248 (2026-11-21):
+   - K, L, M: an invalid viewBox (negative, unparsable) must count as no viewBox (SVG 2 coords: "treated as
+     if it had not been specified"), so synthesis still runs. A zero viewBox is valid and draws nothing.
+   - N_frag, O, P, Q: an active view. N_frag is a control that MUST change the drawing: a root with an
+     explicit viewBox 0 0 120 80 and a svgView() fragment of 0 0 60 40 must draw at scale 2. If N_frag is
+     not "yes", the browser ignored the fragment on a blob URL and rows O, P, Q say nothing.
+     O and P: the view's viewBox (0 0 30 40) replaces synthesis; default preserveAspectRatio, so scale 2
+     centred. Q: a view with only preserveAspectRatio(xMinYMin): the spec does not say; the outline is drawn
+     for "synthesized viewBox 0 0 60 80, fitted with the view's xMinYMin meet" (scale 1). Informative row,
+     no expected mark.
+   - R, S: the value comes from CSS (style sheet, style attribute over the width attribute), not from the
+     attribute. Expected: computed value used.
+   - T, X: calc(). T resolves to 60 (scale 2, 1). X resolves to zero: expected like H (no synthesis).
+   - U, V, W: sizing keywords (min-content, fit-content, max-content). Expected: same as auto.
+  Expected values for K to X are the text proposed for #1248 plus these answers, written before any run.
+  The resolution is "do what Chrome does", so Chrome's marks decide the text where the spec is silent.
+
+  v3, 2026-12-10 (v2 kept as probe-per-axis.v2.html.bak; rows A to X unchanged). The v2 runs (Chrome 161,
+  Safari 27.0) showed R, S, T, X failing in Chrome: Chrome reads the width and height ATTRIBUTES, not CSS
+  (Blink SVGSVGElement::CurrentViewBoxRect uses width()->CurrentValue(); Gecko
+  SVGViewportElement::GetViewBoxWithSynthesis uses mLengthAttributes). So T, U, V, W, X, which put the value
+  in a style attribute, never reached the synthesis. Rows T_attr, U_attr, X_attr put calc() and min-content
+  in the width and height attributes themselves.
+   - T_attr: width='calc(25% + 30px)', 60 if the attribute accepts calc(); expected 2, 1.
+   - U_attr: width='min-content' is not a valid length attribute, so as if missing (auto); expected 1, 1.
+   - X_attr: height='calc(0% + 0px)' resolves to zero; expected like H (no synthesis), 1, 1.
+   - M_vis: the markup of M again (viewBox='0 0 0 10'). Karl: M's outline is a dot, too small to judge, so
+     the v2 marks on M are void. M_vis has a visible outline at 40 10 20 20, which is where the rect lands
+     if the browser treats the zero viewBox as absent, synthesizes 0 0 60 80 and keeps the default
+     xMidYMid meet (scale 1, centred): one reading of Blink's CurrentViewBoxRect(). Other outcomes:
+     an empty cell = "not drawn" (spec, and Gecko source: SVGViewBox::IsEmpty stops rendering);
+     the rect at 20 10 40 20 = synthesized with preserveAspectRatio none (like C) = "no".
+     Informative, but the spec text today says "not drawn".
+-->
+<style>
+ body { font: 13px/1.45 -apple-system, system-ui, sans-serif; margin: 1.5rem; max-width: 80rem; }
+ table { border-collapse: collapse; margin: .6rem 0 1.2rem; font-size: 12px; }
+ th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; vertical-align: middle; }
+ th { background: #eee; }
+ .cell { position: relative; width: 120px; height: 80px; border: 1px solid #000; }
+ .cell img { display: block; }
+ .expect { position: absolute; outline: 2px solid red; outline-offset: 1px; }
+ .PASS { color: #060; font-weight: 700; }
+ .FAIL { color: #a00; font-weight: 700; }
+ pre { background: #f5f5f5; padding: .6rem; overflow-x: auto; font-size: 11px; }
+ select { font: inherit; }
+ pre.markup { margin: 0; padding: 4px 6px; font-size: 10px; line-height: 1.3; text-align: left; }
+</style>
+
+<h1>Per-axis viewBox synthesis, follow-up to svgwg#249</h1>
+<p id="status">mark each case</p>
+<p>Every image is 120 &times; 80 (black border). The SVG has no viewBox and draws one blue rect at x=10 y=10, 20 &times; 20 user units (case J: x=0 y=0, width=50% height=10). <strong>For each row, say whether the blue rectangle exactly fills the red outline.</strong> If you cannot see an image, choose "not drawn".</p>
+<div id="out"></div>
+<h2>JSON payload</h2>
+<pre id="json">&hellip;</pre>
+
+<script>
+const W = 120, H = 80;
+const RECT = "<rect fill='blue' x='10' y='10' width='20' height='20'/>";
+
+// [id, root attributes, expected scale x, expected scale y, note, content, expectedMark, options]
+// options (v2 rows only): fragment appended to the image URL, box = expected rect when it is not
+// the default one, informative = no expected mark (the spec does not decide the case).
+const CASES = [
+  ["A",       "width='60' height='40'",   2, 2, "control: both lengths", null, "yes"],
+  ["B",       "",                         1, 1, "control: neither set", null, "yes"],
+  ["A_again", "width='60' height='40'",   2, 2, "control: A a second time", null, "yes"],
+  ["Z_wrong", "width='60' height='40'",   1, 1, "control: the outline is deliberately wrong (scale 1 where the image is drawn at 2)", null, "no"],
+  ["C",       "width='60'",               2, 1, "height missing", null, "yes"],
+  ["D",       "height='40'",              1, 2, "width missing", null, "yes"],
+  ["E",       "width='60' height='100%'", 2, 1, "height 100%", null, "yes"],
+  ["F",       "width='50%' height='50%'", 2, 2, "50%: the viewBox is half the image", null, "yes"],
+  ["G",       "width='60' height='-5'",   2, 1, "negative height is invalid, so 100%", null, "yes"],
+  ["H",       "width='60' height='0'",    1, 1, "0 turns synthesis off", null, "yes"],
+  ["I",       "width='60' height='0%'",   1, 1, "0% turns synthesis off", null, "yes"],
+  ["J",       "width='60'",               2, 1, "percentage in the content", "<rect fill='blue' width='50%' height='10'/>", "yes"],
+  // v2 rows, 2026-12-10
+  ["K",       "width='60' viewBox='0 0 -10 10'", 2, 1, "negative viewBox width: invalid, so as if absent; synthesis runs", null, "yes"],
+  ["L",       "width='60' viewBox='0 0 abc'",    2, 1, "unparsable viewBox: invalid, so as if absent; synthesis runs", null, "yes"],
+  ["M",       "width='60' viewBox='0 0 0 10'",   0, 0, "zero viewBox width: valid, rendering disabled", null, "not drawn", { box: [0, 0, 0, 0] }],
+  ["N_frag",  "viewBox='0 0 120 80'",            2, 2, "control: the svgView() fragment must replace the viewBox", null, "yes", { fragment: "#svgView(viewBox(0,0,60,40))" }],
+  ["O",       "width='60'",                      2, 2, "svgView() viewBox replaces synthesis, meet, centred", null, "yes", { fragment: "#svgView(viewBox(0,0,30,40))", box: [50, 20, 40, 40] }],
+  ["P",       "width='60'",                      2, 2, "view element viewBox replaces synthesis, meet, centred", "<view id='v' viewBox='0 0 30 40'/>" + RECT, "yes", { fragment: "#v", box: [50, 20, 40, 40] }],
+  ["Q",       "width='60'",                      1, 1, "svgView() with only preserveAspectRatio: spec silent; outline = synthesized 0 0 60 80 fitted xMinYMin meet", null, null, { fragment: "#svgView(preserveAspectRatio(xMinYMin))", informative: true }],
+  ["R",       "",                                2, 1, "width from a style sheet in the SVG", "<style>svg { width: 60px }</style>" + RECT, "yes", { box: [20, 10, 40, 20] }],
+  ["S",       "width='60' style='width: 30px'",  4, 1, "style attribute wins over the width attribute", null, "yes"],
+  ["T",       "style='width: calc(25% + 30px)'", 2, 1, "calc() mixing % and px: 30 + 30 = 60", null, "yes"],
+  ["U",       "style='width: min-content'",      1, 1, "min-content: like auto", null, "yes"],
+  ["V",       "style='width: fit-content'",      1, 1, "fit-content: like auto", null, "yes"],
+  ["W",       "width='60' style='height: max-content'", 2, 1, "max-content height: like auto", null, "yes"],
+  ["X",       "width='60' style='height: calc(0% + 0px)'", 1, 1, "calc() that resolves to zero: like H, no synthesis", null, "yes"],
+  // v3 rows, 2026-12-10
+  ["T_attr",  "width='calc(25% + 30px)'",        2, 1, "calc() in the attribute: 30 + 30 = 60", null, "yes"],
+  ["U_attr",  "width='min-content'",             1, 1, "keyword in the attribute: not a length, so as if missing (auto)", null, "yes"],
+  ["X_attr",  "width='60' height='calc(0% + 0px)'", 1, 1, "calc() in the attribute resolving to zero: like H, no synthesis", null, "yes"],
+  ["M_vis",   "width='60' viewBox='0 0 0 10'",   1, 1, "M again with a visible outline: yes = treated as absent, synthesized, meet; empty cell = not drawn (spec); rect at 20 10 40 20 = synthesized, none", null, "not drawn", { box: [40, 10, 20, 20] }]
+];
+
+function expectedBox(c) {
+  const [, , sx, sy, , content, , opts] = c;
+  if (opts && opts.box) return opts.box;
+  if (content && c[0] === 'J') return [0, 0, 30 * sx, 10 * sy];   // J: 50% of the synthesized width 60 is 30 units, then x2
+  return [10 * sx, 10 * sy, 20 * sx, 20 * sy];
+}
+function svgSource(attrs, content) {
+  return `<svg xmlns='http://www.w3.org/2000/svg' ${attrs}>${content || RECT}</svg>`;
+}
+function svgBlobURL(attrs, content) {
+  return URL.createObjectURL(new Blob([svgSource(attrs, content)], { type: "image/svg+xml" }));
+}
+// The markup shown beside each case is the exact string handed to the Blob (svgSource), with only line breaks
+// added between the root tag and its content so it is readable. Nothing is removed. The expected outline is a
+// div positioned from expectedBox(), so its style is shown as well.
+function showMarkup(attrs, content, box, fragment) {
+  const src = svgSource(attrs, content);
+  const open = src.slice(0, src.indexOf('>') + 1), rest = src.slice(open.length);
+  const inner = rest.slice(0, rest.lastIndexOf('</svg>'));
+  return open + '\n  ' + inner + '\n</svg>\n\nimg width=' + W + ' height=' + H + (fragment ? '\nimg src = (blob URL of the markup above) + "' + fragment + '"' : '') + '\noutline div: left ' + box[0] + 'px, top ' + box[1] + 'px, width ' + box[2] + 'px, height ' + box[3] + 'px';
+}
+
+const asciiJSON = (o) => JSON.stringify(o, null, 1)
+  .replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
+const state = {};   // id -> { img, select }
+function build() {
+  const t = document.createElement('table');
+  t.innerHTML = '<tr><th>case</th><th>&lt;svg&gt; attributes</th><th>expected scale x, y</th><th>expected rect, px</th><th>markup shown as text</th><th>&lt;img&gt; with the expected outline</th><th>blue exactly fills the red outline?</th></tr>';
+  for (const c of CASES) {
+    const [id, attrs, sx, sy, note, content, , opts] = c;
+    const fragment = (opts && opts.fragment) || '';
+    const [x, y, w, h] = expectedBox(c);
+    const tr = t.insertRow();
+    tr.insertCell().textContent = id;
+    tr.insertCell().textContent = (attrs || "(none)") + (content ? " + " + content : "") + (fragment ? "  fragment " + fragment : "") + "  (" + note + ")";
+    tr.insertCell().textContent = sx + ", " + sy;
+    tr.insertCell().textContent = `${x} ${y} ${w} ${h}`;
+    const code = document.createElement('pre'); code.className = 'markup'; code.textContent = showMarkup(attrs, content, [x, y, w, h], fragment);
+    tr.insertCell().append(code);
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    const img = new Image(W, H);
+    img.src = svgBlobURL(attrs, content) + fragment;
+    const exp = document.createElement('div');
+    exp.className = 'expect';
+    Object.assign(exp.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    cell.append(img, exp);
+    tr.insertCell().append(cell);
+    const sel = document.createElement('select');
+    sel.innerHTML = '<option value="">choose</option><option value="yes">yes</option><option value="no">no</option><option value="not drawn">not drawn</option>';
+    sel.addEventListener('change', refresh);
+    tr.insertCell().append(sel);
+    state[id] = { img, sel };
+  }
+  document.getElementById('out').append(t);
+}
+
+function refresh() {
+  const rows = CASES.map(c => {
+    const [id, attrs, sx, sy, note, content, expectedMark, opts] = c;
+    const { img, sel } = state[id];
+    const r = img.getBoundingClientRect();
+    return {
+      id, attrs, fragment: (opts && opts.fragment) || null, informative: !!(opts && opts.informative),
+      expected_scale: [sx, sy], expected_rect: expectedBox(c), content: content || null,
+      loaded: img.complete && img.naturalWidth > 0, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight,
+      laid_out: [Math.round(r.width), Math.round(r.height)],
+      mark: sel.value, expected_mark: expectedMark
+    };
+  });
+  const missing = rows.filter(r => r.mark === '').length;
+  if (missing) { document.getElementById('status').textContent = missing + ' case(s) still to mark'; document.getElementById('json').textContent = '\u2026'; return; }
+  rows.forEach(r => { r.agrees_with_gecko_rule = r.mark === 'yes'; r.agrees_with_expected = r.informative ? null : r.mark === r.expected_mark; });
+  const by = Object.fromEntries(rows.map(r => [r.id, r]));
+  const controls = {
+    A_and_B_marked_yes: by.A.mark === 'yes' && by.B.mark === 'yes',
+    A_again_equals_A: by.A_again.mark === by.A.mark,
+    Z_wrong_marked_no: by.Z_wrong.mark === 'no',
+    N_frag_fragment_applied: by.N_frag.mark === 'yes',
+    all_images_loaded_at_120x80: rows.every(r => r.loaded && r.laid_out[0] === 120 && r.laid_out[1] === 80)
+  };
+  const ua = navigator.userAgent;
+  const payload = {
+    probe: 'svgwg-viewbox-synthesis-per-axis-v3',
+    user_agent: ua,
+    engine_hint: /Firefox\//.test(ua) ? 'gecko' : /Chrome\//.test(ua) ? 'blink' : /AppleWebKit\//.test(ua) ? 'webkit' : 'unknown',
+    character_set: document.characterSet,
+    controls,
+    controls_passed: Object.values(controls).every(Boolean),
+    rows
+  };
+  document.getElementById('status').textContent = 'done. controls_passed: ' + payload.controls_passed;
+  document.getElementById('json').textContent = asciiJSON(payload);
+}
+
+try {
+  build();
+  document.getElementById('status').textContent = 'mark each case';
+} catch (e) { document.getElementById('status').textContent = 'probe failed: ' + e.name + ': ' + e.message; }
+</script>
+<script>
+// ---------------------------------------------------------------------------
+// Payload buttons. CANONICAL SOURCE: templates/probe-payload-buttons.html
+//
+// Do NOT hand-edit this block inside a probe. Edit the canonical file and run
+//     python3 tools/sync-probe-buttons.py --apply
+// which rewrites this block in templates/probe-template.html and in every
+// attributes/**/examples/probe-*.html, dom/**, elements/**. Before this tool
+// existed the 38 probes carried 9 different variants of it.
+//
+// Self-contained on purpose: it finds the payload <pre> itself (by #json, else
+// the last <pre> on the page), so it works with every probe style without
+// touching the probe's own logic.
+//
+// Two buttons:
+//   Copy JSON payload: clipboard, for pasting into a conversation or an editor.
+//   Download JSON: writes a correctly-named file where the browser supports
+//     it. MiniBrowser had no download UI until Karl added one on 2026-08-16;
+//     older builds render the blob instead of saving it, and Copy is the
+//     route there.
+//
+// Prefer the download where it works, because a saved file can be read selectively
+// and a pasted one cannot. But the Copy path is now safe too: probes render their
+// payload as ASCII-only JSON (\uXXXX escapes), so a clipboard-and-editor round trip
+// cannot change a byte. That mattered on 2026-08-15, when pasting a payload into a
+// text file re-encoded an em dash in a verdict key and made the row look missing.
+//
+// The downloaded bytes are IDENTICAL to what the page displays. Nothing is
+// injected at save time, so a pasted payload and a saved payload are the same
+// artifact; the run date lives in the filename instead.
+// ---------------------------------------------------------------------------
+(function () {
+  const pre = document.getElementById('json')
+    || [...document.querySelectorAll('pre')].pop();
+  if (!pre) return;
+
+  const bar = document.createElement('p');
+  bar.style.cssText = 'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+
+  const mkBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'font:inherit;padding:.3rem .8rem;cursor:pointer';
+    return b;
+  };
+  const copyBtn = mkBtn('Copy JSON payload');
+  const dlBtn = mkBtn('Download JSON');
+
+  const state = document.createElement('span');
+  state.setAttribute('role', 'status');
+  state.setAttribute('aria-live', 'polite');
+  state.style.cssText = 'font-size:12px;font-weight:700';
+
+  bar.append(copyBtn, dlBtn, state);
+  pre.parentNode.insertBefore(bar, pre);
+
+  const say = (msg, ok) => {
+    state.textContent = msg;
+    state.style.color = ok ? '#060' : '#a00';
+  };
+
+  // Refuse to hand over a payload the probe has not finished writing.
+  const payloadText = () => {
+    const text = pre.textContent.trim();
+    return (!text || text === '…') ? null : text;
+  };
+
+  // Browser + version for the filename. Order matters: Edge's UA contains
+  // "Chrome", and Chrome's contains "Safari", so the specific tests come first.
+  const browserTag = (ua, hint) => {
+    let m;
+    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'firefox-' + m[1];
+    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'edge-' + m[1];
+    if ((m = /(?:Chrome|Chromium)\/([\d.]+)/.exec(ua))) return 'chrome-' + m[1];
+    if ((m = /Version\/([\d.]+)[^)]*Safari/.exec(ua))) return 'safari-' + m[1];
+    if (/AppleWebKit/.test(ua)) return 'webkit-unknown-version';
+    return (hint || 'unknown') + '-unknown-version';
+  };
+
+  const slug = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // run-<date>-<browser>-<version>-<probe>.json, matching the naming already
+  // used under <family>/reports/.
+  const suggestedFilename = (text) => {
+    let probe = '', ua = navigator.userAgent, hint = '';
+    try {
+      const p = JSON.parse(text);
+      probe = p.probe || '';
+      ua = p.user_agent || ua;
+      hint = p.engine_hint || '';
+    } catch (e) {
+      // A payload that is not valid JSON is worth saving anyway, so fall back to
+      // the document title so the file is still identifiable.
+      probe = (document.title || 'probe').toLowerCase();
+    }
+    if (!probe) probe = (document.title || 'probe').toLowerCase();
+    const d = new Date();
+    const date = [d.getFullYear(),
+                  String(d.getMonth() + 1).padStart(2, '0'),
+                  String(d.getDate()).padStart(2, '0')].join('-');
+    return ['run', date, browserTag(ua, hint), slug(probe)].join('-') + '.json';
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    // The async Clipboard API is frequently unavailable on file:// pages, so
+    // fall back to execCommand, and then to simply leaving the payload
+    // selected so ⌘C works.
+    try {
+      await navigator.clipboard.writeText(text);
+      say('copied ' + text.length.toLocaleString() + ' characters', true);
+      return;
+    } catch (e) { /* fall through to the selection path */ }
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    say(ok ? 'copied ' + text.length.toLocaleString() + ' characters (fallback)'
+           : 'clipboard blocked. The payload is selected, press ⌘C', ok);
+  });
+
+  dlBtn.addEventListener('click', () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    const name = suggestedFilename(text);
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      // Revoke on a timer rather than immediately: some engines have not
+      // finished reading the blob when click() returns.
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 10000);
+      // NOT "saved". Nothing here can tell whether a file was actually written:
+      // `'download' in HTMLAnchorElement.prototype` is true even in a browser with
+      // no download UI at all, so there is no feature test to run. MiniBrowser is
+      // exactly that case: the click renders the blob instead of saving it, and
+      // this used to claim success anyway (2026-08-15). Say what was attempted and
+      // let the person looking at their Downloads folder be the judge.
+      say('requested ' + name + '. If nothing appears in Downloads this browser has no '
+          + 'download UI: use Copy instead, the payload is ASCII-only so it survives any '
+          + 'editor', true);
+    } catch (e) {
+      say('download blocked (' + e.name + '). Use Copy instead', false);
+    }
+  });
+})();
+</script>
+</html>
