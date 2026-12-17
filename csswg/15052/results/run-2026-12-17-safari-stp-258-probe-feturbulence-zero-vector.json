@@ -1,0 +1,185 @@
+{
+ "probe": "probe-feturbulence-zero-vector",
+ "finding": "bug 335033 comment 4 follow-up",
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15",
+ "engine_hint": "webkit",
+ "character_set": "UTF-8",
+ "device_pixel_ratio": 1,
+ "controls_passed": true,
+ "controls": {
+  "rng_selftest": true,
+  "seed1_variants_equal": true,
+  "seed1_close": true,
+  "seed1_vs_seed2_far": true,
+  "all_nonblank": true
+ },
+ "verdicts": {
+  "t_seed_346": "redraw",
+  "t_seed_514": "redraw",
+  "t_seed_1155": "redraw",
+  "t_seed_1519": "redraw",
+  "seed1_matches_spec_text": false,
+  "screen_agrees_with_canvas": true,
+  "screen_rows_checked": 5
+ },
+ "expect": {
+  "spec": "every t_ row nearest to \"spec\" (the current spec text)",
+  "webkit": "redraw on every row (derived from source, FETurbulenceSoftwareApplier.cpp:63-66)",
+  "gecko": "redraw on every row (derived from source, gfx/2d/SVGTurbulenceRenderer-inl.h:119-122)",
+  "blink": "keep on every t_ row, redraw = keep on ctl_seed_1 (derived from source, SkPerlinNoiseShaderImpl.h:135-186; SkPoint::normalize sets (0, 0))",
+  "controls": "rng_selftest true, seed1_variants_equal true, seed1_close: best distance < 4, seed1_vs_seed2_far: distance > 12"
+ },
+ "thresholds": {
+  "CLOSE": 4,
+  "FAR": 12,
+  "offsets": [
+   0,
+   0.5,
+   1
+  ]
+ },
+ "eye": {
+  "ctl_seed_1": "redraw",
+  "t_seed_346": "redraw",
+  "t_seed_514": "redraw",
+  "t_seed_1155": "redraw",
+  "t_seed_1519": "redraw"
+ },
+ "cases": {
+  "ctl_seed_1": {
+   "seed": 1,
+   "note": "control: no zero vector, redraw and keep identical",
+   "nonblank": true,
+   "distance": {
+    "redraw": 0.38,
+    "keep": 0.38,
+    "spec": 19.32
+   },
+   "best_offset": {
+    "redraw": 1,
+    "keep": 1,
+    "spec": 1
+   },
+   "zero_vectors": {
+    "redraw": [],
+    "keep": [],
+    "spec": []
+   },
+   "nearest": "redraw",
+   "clear": true,
+   "distance_to_seed_2_redraw": 18.74
+  },
+  "t_seed_346": {
+   "seed": 346,
+   "note": "first positive seed with a zero vector",
+   "nonblank": true,
+   "distance": {
+    "redraw": 0.38,
+    "keep": 20.01,
+    "spec": 21.48
+   },
+   "best_offset": {
+    "redraw": 1,
+    "keep": 0.5,
+    "spec": 1
+   },
+   "zero_vectors": {
+    "redraw": [
+     "channel 1 index 164"
+    ],
+    "keep": [
+     "channel 1 index 164"
+    ],
+    "spec": [
+     "channel 1 index 56"
+    ]
+   },
+   "nearest": "redraw",
+   "clear": true
+  },
+  "t_seed_514": {
+   "seed": 514,
+   "note": "the seed of the 2015 report",
+   "nonblank": true,
+   "distance": {
+    "redraw": 0.39,
+    "keep": 21.21,
+    "spec": 20.95
+   },
+   "best_offset": {
+    "redraw": 1,
+    "keep": 1,
+    "spec": 1
+   },
+   "zero_vectors": {
+    "redraw": [
+     "channel 3 index 214"
+    ],
+    "keep": [
+     "channel 3 index 214"
+    ],
+    "spec": [
+     "channel 2 index 249"
+    ]
+   },
+   "nearest": "redraw",
+   "clear": true
+  },
+  "t_seed_1155": {
+   "seed": 1155,
+   "note": "",
+   "nonblank": true,
+   "distance": {
+    "redraw": 0.38,
+    "keep": 19.58,
+    "spec": 18.67
+   },
+   "best_offset": {
+    "redraw": 1,
+    "keep": 1,
+    "spec": 1
+   },
+   "zero_vectors": {
+    "redraw": [
+     "channel 0 index 99"
+    ],
+    "keep": [
+     "channel 0 index 99"
+    ],
+    "spec": [
+     "channel 0 index 78"
+    ]
+   },
+   "nearest": "redraw",
+   "clear": true
+  },
+  "t_seed_1519": {
+   "seed": 1519,
+   "note": "",
+   "nonblank": true,
+   "distance": {
+    "redraw": 0.38,
+    "keep": 18.98,
+    "spec": 19.15
+   },
+   "best_offset": {
+    "redraw": 1,
+    "keep": 1,
+    "spec": 1
+   },
+   "zero_vectors": {
+    "redraw": [
+     "channel 2 index 255"
+    ],
+    "keep": [
+     "channel 2 index 255"
+    ],
+    "spec": [
+     "channel 2 index 80"
+    ]
+   },
+   "nearest": "redraw",
+   "clear": true
+  }
+ }
+}
