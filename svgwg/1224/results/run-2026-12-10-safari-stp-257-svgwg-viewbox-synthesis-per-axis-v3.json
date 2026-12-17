@@ -1,0 +1,856 @@
+{
+ "probe": "svgwg-viewbox-synthesis-per-axis-v3",
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15",
+ "engine_hint": "webkit",
+ "character_set": "UTF-8",
+ "controls": {
+  "A_and_B_marked_yes": true,
+  "A_again_equals_A": true,
+  "Z_wrong_marked_no": true,
+  "N_frag_fragment_applied": true,
+  "all_images_loaded_at_120x80": true
+ },
+ "controls_passed": true,
+ "rows": [
+  {
+   "id": "A",
+   "attrs": "width='60' height='40'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    2
+   ],
+   "expected_rect": [
+    20,
+    20,
+    40,
+    40
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 40,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "B",
+   "attrs": "",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "A_again",
+   "attrs": "width='60' height='40'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    2
+   ],
+   "expected_rect": [
+    20,
+    20,
+    40,
+    40
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 40,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "Z_wrong",
+   "attrs": "width='60' height='40'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 40,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "no",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "C",
+   "attrs": "width='60'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "D",
+   "attrs": "height='40'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    2
+   ],
+   "expected_rect": [
+    10,
+    20,
+    20,
+    40
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 40,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "E",
+   "attrs": "width='60' height='100%'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "F",
+   "attrs": "width='50%' height='50%'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    2
+   ],
+   "expected_rect": [
+    20,
+    20,
+    40,
+    40
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "G",
+   "attrs": "width='60' height='-5'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "H",
+   "attrs": "width='60' height='0'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 0,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "I",
+   "attrs": "width='60' height='0%'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "J",
+   "attrs": "width='60'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    0,
+    0,
+    60,
+    10
+   ],
+   "content": "<rect fill='blue' width='50%' height='10'/>",
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "K",
+   "attrs": "width='60' viewBox='0 0 -10 10'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "L",
+   "attrs": "width='60' viewBox='0 0 abc'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "M",
+   "attrs": "width='60' viewBox='0 0 0 10'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    0,
+    0
+   ],
+   "expected_rect": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "not drawn",
+   "expected_mark": "not drawn",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "N_frag",
+   "attrs": "viewBox='0 0 120 80'",
+   "fragment": "#svgView(viewBox(0,0,60,40))",
+   "informative": false,
+   "expected_scale": [
+    2,
+    2
+   ],
+   "expected_rect": [
+    20,
+    20,
+    40,
+    40
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 225,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "O",
+   "attrs": "width='60'",
+   "fragment": "#svgView(viewBox(0,0,30,40))",
+   "informative": false,
+   "expected_scale": [
+    2,
+    2
+   ],
+   "expected_rect": [
+    50,
+    20,
+    40,
+    40
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "P",
+   "attrs": "width='60'",
+   "fragment": "#v",
+   "informative": false,
+   "expected_scale": [
+    2,
+    2
+   ],
+   "expected_rect": [
+    50,
+    20,
+    40,
+    40
+   ],
+   "content": "<view id='v' viewBox='0 0 30 40'/><rect fill='blue' x='10' y='10' width='20' height='20'/>",
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "Q",
+   "attrs": "width='60'",
+   "fragment": "#svgView(preserveAspectRatio(xMinYMin))",
+   "informative": true,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": null,
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": null
+  },
+  {
+   "id": "R",
+   "attrs": "",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": "<style>svg { width: 60px }</style><rect fill='blue' x='10' y='10' width='20' height='20'/>",
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "S",
+   "attrs": "width='60' style='width: 30px'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    4,
+    1
+   ],
+   "expected_rect": [
+    40,
+    10,
+    80,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "T",
+   "attrs": "style='width: calc(25% + 30px)'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "U",
+   "attrs": "style='width: min-content'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "V",
+   "attrs": "style='width: fit-content'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "W",
+   "attrs": "width='60' style='height: max-content'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "X",
+   "attrs": "width='60' style='height: calc(0% + 0px)'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "T_attr",
+   "attrs": "width='calc(25% + 30px)'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    2,
+    1
+   ],
+   "expected_rect": [
+    20,
+    10,
+    40,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "no",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": false
+  },
+  {
+   "id": "U_attr",
+   "attrs": "width='min-content'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 300,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "X_attr",
+   "attrs": "width='60' height='calc(0% + 0px)'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    10,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "yes",
+   "expected_mark": "yes",
+   "agrees_with_gecko_rule": true,
+   "agrees_with_expected": true
+  },
+  {
+   "id": "M_vis",
+   "attrs": "width='60' viewBox='0 0 0 10'",
+   "fragment": null,
+   "informative": false,
+   "expected_scale": [
+    1,
+    1
+   ],
+   "expected_rect": [
+    40,
+    10,
+    20,
+    20
+   ],
+   "content": null,
+   "loaded": true,
+   "naturalWidth": 60,
+   "naturalHeight": 150,
+   "laid_out": [
+    120,
+    80
+   ],
+   "mark": "not drawn",
+   "expected_mark": "not drawn",
+   "agrees_with_gecko_rule": false,
+   "agrees_with_expected": true
+  }
+ ]
+}
