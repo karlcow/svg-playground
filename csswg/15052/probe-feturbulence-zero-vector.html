@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Probe: feTurbulence seeds that draw a zero gradient vector</title>
+<link rel="help" href="https://drafts.csswg.org/filter-effects-1/#feTurbulenceElement">
+<!--
+  Probe for the zero vector follow-up of bug 335033 (Robert Longson, comment 4; www-svg
+  2015Jan/0005; SVG WG 2015-01-15 minutes, ACTION-3697). Run BEFORE writing any test.
+
+  Spec (Filter Effects 1, filter-effects-1/Overview.bs):
+   - :2749 "The C code below shows the exact algorithm used for this filter effect."
+   - init(): do { draw two numbers } while (both are 0)     (zero vector redrawn, 2015)
+             if (s > 1) { i--; continue; }                   (long vector redrawn, 2018, fxtf-drafts#115)
+
+  For a few seeds (346, 514, 1155, 1519, ...) the random sequence produces a (0, 0)
+  gradient vector. A redrawn vector consumes two more random numbers, so every later
+  gradient and the whole lattice shuffle change: the full image differs, not one spot.
+
+  Observable: each browser's rendering is read through a canvas and compared with three
+  images computed in this page by a JS port of the spec C code (shown on the page):
+    redraw : (0, 0) redrawn, no length rule (SVG 1.1 code + 2015 fix)
+    keep   : (0, 0) kept as (0, 0), no extra numbers drawn
+    spec   : current spec text, (0, 0) redrawn AND vectors longer than 1 redrawn
+  The variant with the smallest distance names what the browser computes. Distance is the
+  mean absolute difference of premultiplied RGBA, 0..255. Sampling positions differ
+  between engines (WebKit samples at pixel + 1), so each variant is computed at offsets
+  0, 0.5 and 1 and the best offset is kept. Node check before the run: variants differ
+  from each other by 18 to 22; a wrong offset alone costs up to 6; 8-bit truncation 0.3.
+
+  color-interpolation-filters="sRGB" on the filter, so no linearRGB conversion is involved.
+
+  Controls (expected values written before the run):
+   - rng_selftest: 10000th number from seed 1 is 1043618065 (the spec's own test).
+   - seed1_variants_equal: seed 1 draws no zero vector, so redraw and keep are identical.
+   - seed1_close (MUST NOT change): the seed 1 rendering is within CLOSE of redraw.
+     If this fails, the measurement is broken (colour space, scale, offset), and the
+     t_ rows mean nothing.
+   - seed1_vs_seed2_far (MUST change): the seed 1 rendering is further than FAR from the
+     seed 2 reference, so the distance can see a different noise.
+   - all_nonblank.
+
+  Two instruments: the canvas read, and your eyes on the inline drawing (the path a reftest
+  screenshots). For the eye, each row has three difference views: the inline svg drawn
+  with mix-blend-mode: difference over one reference, on black. Black means same.
+
+  Each inline svg gets its own filter id (an internal counter). The markup shown beside
+  each case drops that counter.
+
+  v2 (2026-12-17, appended after the v1 runs; v1 rows unchanged, v1 kept as
+  probe-feturbulence-zero-vector.v1.html.bak, runs of this version are named -v2):
+  PAIR rows, the exact markup of the planned reftest. When the very FIRST vector of a seed
+  is (0, 0), redrawing it consumes the first two numbers, so the rest of init() is exactly
+  the init() of the seed equal to the second number. So seed 1657836 must draw the same
+  noise as seed 172967168, and 4526555 the same as 70025984, with or without the 2018
+  length rule. If the zero vector is kept, they differ (node: distance about 20). All four
+  values are exact in float32. Each pair row is a match row: identical canvas reads pass.
+  Pair controls: ctl_pair_same (identical markup twice: MUST match), ctl_pair_differs
+  (seeds 1, 2 against 3, 4: MUST differ).
+-->
+<style>
+ body { font: 13px/1.45 -apple-system, system-ui, sans-serif; margin: 1.5rem; max-width: 110rem; }
+ table { border-collapse: collapse; margin: .6rem 0 1.2rem; font-size: 12px; }
+ th, td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
+ th { background: #eee; }
+ .PASS { color: #060; font-weight: 700; }
+ .FAIL { color: #a00; font-weight: 700; }
+ pre { background: #f5f5f5; padding: .6rem; overflow-x: auto; font-size: 11px; margin: 0; }
+ pre.code { white-space: pre; max-width: 34rem; }
+ h2 { font-size: 15px; margin-top: 1.6rem; }
+ .stage svg, .stage canvas { display: block; }
+ .diff { position: relative; isolation: isolate; width: 100px; height: 100px; }
+ .diff > div { position: absolute; inset: 0; background: black; }
+ .diff > div.top { mix-blend-mode: difference; }
+ /* Brightens the blended result 6x. A difference of 19 out of 255 is otherwise close to
+    black on screen; identical drawings stay pure black whatever the factor. */
+ .diff { filter: brightness(6); }
+ .cap { font-size: 10px; color: #555; }
+</style>
+
+<h1>feTurbulence: seeds that draw a zero gradient vector</h1>
+<p>For each row, look at the three difference views (the browser drawing blended over each computed reference, brightened 6x). Pick the reference whose view is <b>pure black</b>. Any visible pattern means it does not match. On ctl_seed_1, redraw and keep are the same image (seed 1 draws no zero vector), so there is one option for both.</p>
+<p id="status">running…</p>
+<div id="out"></div>
+<h2>Rendered cases</h2>
+<table id="cases"><thead><tr><th>id</th><th>browser (inline svg)</th><th>redraw</th><th>keep</th><th>spec</th><th>difference views (brightened 6x): browser over redraw, keep, spec. Black = same</th><th>canvas read</th><th>your eyes</th><th>markup</th></tr></thead><tbody></tbody></table>
+<h2>v2: pair rows (the planned reftest markup)</h2>
+<table id="pairs"><thead><tr><th>id</th><th>kind</th><th>test</th><th>reference</th><th>difference view (brightened 6x, black = identical)</th><th>canvas read</th><th>your eyes</th><th>test markup</th><th>reference markup</th></tr></thead><tbody></tbody></table>
+<h2>Reference code (runs in this page)</h2>
+<pre class="code" id="refcode"></pre>
+<h2>JSON payload</h2>
+<pre id="json">…</pre>
+
+<script>
+// BEGIN REF
+// JS port of the Filter Effects 1 feTurbulence C code. Only init() differs between the
+// three variants:
+//   'redraw' : a (0, 0) vector is thrown away and a new one is drawn. No length rule.
+//   'keep'   : a (0, 0) vector is kept as (0, 0). No extra numbers are drawn.
+//   'spec'   : current spec text: (0, 0) redrawn, and a vector longer than 1 redrawn too.
+const RAND_m = 2147483647, RAND_a = 16807, RAND_q = 127773, RAND_r = 2836;
+const BSize = 0x100, BM = 0xff, PerlinN = 0x1000;
+
+function setup_seed(lSeed) {
+  if (lSeed <= 0) lSeed = -(lSeed % (RAND_m - 1)) + 1;
+  if (lSeed > RAND_m - 1) lSeed = RAND_m - 1;
+  return lSeed;
+}
+
+function random(lSeed) {
+  let result = RAND_a * (lSeed % RAND_q) - RAND_r * Math.trunc(lSeed / RAND_q);
+  if (result <= 0) result += RAND_m;
+  return result;
+}
+
+function init(seed, variant) {
+  let lSeed = setup_seed(seed);
+  const lattice = new Int32Array(BSize + BSize + 2);
+  const gradient = [0, 1, 2, 3].map(() => new Float64Array((BSize + BSize + 2) * 2));
+  const zeroVectors = [];
+  for (let k = 0; k < 4; k++) {
+    for (let i = 0; i < BSize; i++) {
+      lattice[i] = i;
+      let x, y;
+      for (;;) {
+        x = ((lSeed = random(lSeed)) % (BSize + BSize) - BSize) / BSize;
+        y = ((lSeed = random(lSeed)) % (BSize + BSize) - BSize) / BSize;
+        if (x === 0 && y === 0) {
+          zeroVectors.push('channel ' + k + ' index ' + i);
+          if (variant !== 'keep')
+            continue;
+        }
+        break;
+      }
+      const s = Math.sqrt(x * x + y * y);
+      if (variant === 'spec' && s > 1) {
+        i--; // discard the current random vector; try it again.
+        continue;
+      }
+      gradient[k][2 * i] = s ? x / s : 0;
+      gradient[k][2 * i + 1] = s ? y / s : 0;
+    }
+  }
+  let i = BSize;
+  while (--i) {
+    const k = lattice[i];
+    const j = (lSeed = random(lSeed)) % BSize;
+    lattice[i] = lattice[j];
+    lattice[j] = k;
+  }
+  for (i = 0; i < BSize + 2; i++) {
+    lattice[BSize + i] = lattice[i];
+    for (let k = 0; k < 4; k++) {
+      gradient[k][2 * (BSize + i)] = gradient[k][2 * i];
+      gradient[k][2 * (BSize + i) + 1] = gradient[k][2 * i + 1];
+    }
+  }
+  return { lattice, gradient, zeroVectors };
+}
+
+function noise2(g, k, vx, vy) {
+  let t = vx + PerlinN;
+  let bx0 = Math.trunc(t), bx1 = bx0 + 1;
+  const rx0 = t - Math.trunc(t), rx1 = rx0 - 1;
+  t = vy + PerlinN;
+  let by0 = Math.trunc(t), by1 = by0 + 1;
+  const ry0 = t - Math.trunc(t), ry1 = ry0 - 1;
+  bx0 &= BM; bx1 &= BM; by0 &= BM; by1 &= BM;
+  const L = g.lattice, q = g.gradient[k];
+  const i = L[bx0], j = L[bx1];
+  const b00 = L[i + by0], b10 = L[j + by0], b01 = L[i + by1], b11 = L[j + by1];
+  const sx = rx0 * rx0 * (3 - 2 * rx0), sy = ry0 * ry0 * (3 - 2 * ry0);
+  let u = rx0 * q[2 * b00] + ry0 * q[2 * b00 + 1];
+  let v = rx1 * q[2 * b10] + ry0 * q[2 * b10 + 1];
+  const a = u + sx * (v - u);
+  u = rx0 * q[2 * b01] + ry1 * q[2 * b01 + 1];
+  v = rx1 * q[2 * b11] + ry1 * q[2 * b11 + 1];
+  const b = u + sx * (v - u);
+  return a + sy * (b - a);
+}
+
+// type="turbulence" (the initial value), no stitching.
+function turbulence(g, k, x, y, baseFrequency, numOctaves) {
+  let sum = 0, vx = x * baseFrequency, vy = y * baseFrequency, ratio = 1;
+  for (let o = 0; o < numOctaves; o++) {
+    sum += Math.abs(noise2(g, k, vx, vy)) / ratio;
+    vx *= 2; vy *= 2; ratio *= 2;
+  }
+  return sum;
+}
+
+// RGBA, 0..255, NOT premultiplied, sampled at (x + offset, y + offset).
+function referenceImage(g, size, baseFrequency, numOctaves, offset) {
+  const out = new Float64Array(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++)
+      for (let k = 0; k < 4; k++)
+        out[(y * size + x) * 4 + k] = 255 * Math.min(1, Math.max(0, turbulence(g, k, x + offset, y + offset, baseFrequency, numOctaves)));
+  return out;
+}
+// END REF
+
+// Mean absolute difference over premultiplied RGBA (0..255). Premultiplying first
+// means colour under near-zero alpha, which an 8-bit canvas cannot keep, does not count.
+function distance(a, b) {
+  let sum = 0;
+  for (let p = 0; p < a.length; p += 4) {
+    const aa = a[p + 3], ba = b[p + 3];
+    for (let c = 0; c < 3; c++) sum += Math.abs(a[p + c] * aa / 255 - b[p + c] * ba / 255);
+    sum += Math.abs(aa - ba);
+  }
+  return sum / a.length;
+}
+
+
+const SIZE = 100, BF = 0.05, OCTAVES = 2;
+const VARIANTS = ['redraw', 'keep', 'spec'];
+const OFFSETS = [0, 0.5, 1];
+const CLOSE = 4, FAR = 12;
+
+// p prefixes the filter id: '' for the displayed markup, a unique prefix inline.
+function svg(seed, p) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}">
+  <filter id="${p}f" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+    <feTurbulence baseFrequency="${BF}" numOctaves="${OCTAVES}" seed="${seed}"/>
+  </filter>
+  <rect width="${SIZE}" height="${SIZE}" filter="url(#${p}f)"/>
+</svg>`;
+}
+
+const CASES = [
+  { id: 'ctl_seed_1', seed: 1, note: 'control: no zero vector, redraw and keep identical' },
+  { id: 't_seed_346', seed: 346, note: 'first positive seed with a zero vector' },
+  { id: 't_seed_514', seed: 514, note: 'the seed of the 2015 report' },
+  { id: 't_seed_1155', seed: 1155, note: '' },
+  { id: 't_seed_1519', seed: 1519, note: '' },
+];
+
+const EXPECT = {
+  spec: 'every t_ row nearest to "spec" (the current spec text)',
+  webkit: 'redraw on every row (derived from source, FETurbulenceSoftwareApplier.cpp:63-66)',
+  gecko: 'redraw on every row (derived from source, gfx/2d/SVGTurbulenceRenderer-inl.h:119-122)',
+  blink: 'keep on every t_ row, redraw = keep on ctl_seed_1 (derived from source, SkPerlinNoiseShaderImpl.h:135-186; SkPoint::normalize sets (0, 0))',
+  controls: 'rng_selftest true, seed1_variants_equal true, seed1_close: best distance < ' + CLOSE + ', seed1_vs_seed2_far: distance > ' + FAR,
+};
+
+// ------------------------------------------------------------- canvas read
+function draw(markup) {
+  return new Promise((resolve) => {
+    const cv = document.createElement('canvas');
+    cv.width = SIZE; cv.height = SIZE;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    const img = new Image();
+    img.onload = () => {
+      cx.clearRect(0, 0, SIZE, SIZE);
+      cx.drawImage(img, 0, 0, SIZE, SIZE);
+      try { resolve({ data: cx.getImageData(0, 0, SIZE, SIZE).data }); }
+      catch (e) { resolve({ error: 'getImageData: ' + e.name }); }
+    };
+    img.onerror = () => resolve({ error: 'image load failed' });
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+  });
+}
+
+function referenceCanvas(ref) {
+  const cv = document.createElement('canvas');
+  cv.width = SIZE; cv.height = SIZE;
+  const id = new ImageData(SIZE, SIZE);
+  for (let i = 0; i < ref.length; i++) id.data[i] = Math.round(ref[i]);
+  cv.getContext('2d').putImageData(id, 0, 0);
+  return cv;
+}
+
+// Best (smallest) distance of the browser pixels to one variant, over the offsets.
+function bestFit(data, seed, variant) {
+  const g = init(seed, variant);
+  let best = null;
+  for (const offset of OFFSETS) {
+    const ref = referenceImage(g, SIZE, BF, OCTAVES, offset);
+    const d = data ? distance(data, ref) : Infinity;
+    if (!best || d < best.distance) best = { distance: d, offset, ref };
+  }
+  return { ...best, zeroVectors: g.zeroVectors };
+}
+
+const yieldToPage = () => new Promise(r => setTimeout(r, 0));
+
+// ------------------------------------------------------------- run
+const eye = {};
+let result = null;
+let uid = 0;
+
+(async () => {
+  document.getElementById('refcode').textContent = [setup_seed, random, init, noise2, turbulence, referenceImage, distance].map(f => f.toString()).join('\n\n');
+  const res = {};
+  const tbody = document.querySelector('#cases tbody');
+  for (const c of CASES) {
+    await yieldToPage();
+    const shot = await draw(svg(c.seed, 'c' + (++uid)));
+    const row = { seed: c.seed, note: c.note };
+    const fits = {};
+    if (shot.error) row.error = shot.error;
+    let alphaNonZero = 0;
+    if (shot.data) for (let i = 3; i < shot.data.length; i += 4) if (shot.data[i] > 0) alphaNonZero++;
+    row.nonblank = alphaNonZero > 0;
+    for (const v of VARIANTS) fits[v] = bestFit(shot.data, c.seed, v);
+    row.distance = Object.fromEntries(VARIANTS.map(v => [v, +fits[v].distance.toFixed(2)]));
+    row.best_offset = Object.fromEntries(VARIANTS.map(v => [v, fits[v].offset]));
+    row.zero_vectors = Object.fromEntries(VARIANTS.map(v => [v, fits[v].zeroVectors]));
+    const sorted = VARIANTS.filter(v => !(c.seed === 1 && v === 'keep')).sort((a, b) => fits[a].distance - fits[b].distance);
+    row.nearest = sorted[0];
+    // Clear only when the nearest is close and every other variant is far.
+    row.clear = fits[sorted[0]].distance < CLOSE && sorted.slice(1).every(v => fits[v].distance > FAR);
+    if (c.id === 'ctl_seed_1') {
+      const seed2 = bestFit(shot.data, 2, 'redraw');
+      row.distance_to_seed_2_redraw = +seed2.distance.toFixed(2);
+    }
+    res[c.id] = row;
+
+    const tr = tbody.insertRow();
+    tr.insertCell().append(Object.assign(document.createElement('div'), { textContent: c.id }),
+      Object.assign(document.createElement('div'), { className: 'cap', textContent: c.note }));
+    const live = tr.insertCell(); live.className = 'stage'; live.innerHTML = svg(c.seed, 'i' + (++uid));
+    for (const v of VARIANTS) {
+      const td = tr.insertCell(); td.className = 'stage';
+      td.append(referenceCanvas(fits[v].ref),
+        Object.assign(document.createElement('div'), { className: 'cap', textContent: 'offset ' + fits[v].offset + '; zero vectors: ' + (fits[v].zeroVectors.join(', ') || 'none') }));
+    }
+    const dcell = tr.insertCell();
+    const wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;gap:6px';
+    for (const v of VARIANTS) {
+      const dv = document.createElement('div'); dv.className = 'diff stage'; dv.title = 'browser over ' + v;
+      const lower = document.createElement('div'); lower.append(referenceCanvas(fits[v].ref));
+      const upper = document.createElement('div'); upper.className = 'top'; upper.innerHTML = svg(c.seed, 'd' + (++uid));
+      dv.append(lower, upper);
+      const fig = document.createElement('div');
+      fig.append(dv, Object.assign(document.createElement('div'), { className: 'cap', textContent: v }));
+      wrap.append(fig);
+    }
+    dcell.append(wrap);
+    tr.insertCell().textContent = row.error ? row.error
+      : VARIANTS.map(v => v + ' ' + row.distance[v]).join(', ') + ' : nearest ' + row.nearest + (row.clear ? '' : ' (NOT clear)')
+        + (row.distance_to_seed_2_redraw !== undefined ? ' ; seed 2 redraw ' + row.distance_to_seed_2_redraw : '');
+    const sel = document.createElement('select');
+    const options = c.id === 'ctl_seed_1'
+      ? [['', 'not checked'], ['redraw', 'redraw and keep views black'], ['spec', 'spec view black'], ['none', 'no view black'], ['unsure', 'cannot tell']]
+      : [['', 'not checked'], ['redraw', 'redraw view black'], ['keep', 'keep view black'], ['spec', 'spec view black'], ['none', 'no view black'], ['unsure', 'cannot tell']];
+    for (const [v, txt] of options) {
+      const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.append(o);
+    }
+    sel.addEventListener('change', () => { if (sel.value) eye[c.id] = sel.value; else delete eye[c.id]; publish(); });
+    tr.insertCell().append(sel);
+    const pre = document.createElement('pre'); pre.className = 'code'; pre.textContent = svg(c.seed, '');
+    tr.insertCell().append(pre);
+    document.getElementById('status').textContent = 'running… ' + c.id + ' done';
+  }
+
+  const pairs = await runPairs();
+
+  let s = 1; for (let n = 0; n < 10000; n++) s = random(s);
+  const r1 = res.ctl_seed_1;
+  const controls = {
+    rng_selftest: s === 1043618065,
+    seed1_variants_equal: r1.zero_vectors.redraw.length === 0 && r1.zero_vectors.keep.length === 0,
+    seed1_close: r1.distance.redraw < CLOSE,
+    seed1_vs_seed2_far: r1.distance_to_seed_2_redraw > FAR,
+    all_nonblank: Object.values(res).every(r => r.nonblank === true),
+    pair_same_identical: pairs.ctl_pair_same.identical === true,
+    pair_differs_differs: pairs.ctl_pair_differs.identical === false,
+    pair_all_nonblank: Object.values(pairs).every(r => r.nonblank === true),
+  };
+  result = { res, controls, pairs };
+  publish();
+  document.getElementById('status').textContent = 'done. Now set "your eyes" on each row, then Download JSON.';
+})();
+
+// ------------------------------------------------------------- v2 pair rows
+// Same shape as the css/filter-effects/feturbulence-seed-*.html reftests.
+function pairSvg(seeds, p) {
+  const w = seeds.length * 100 + (seeds.length - 1) * 10;
+  const filters = seeds.map((s, i) => `  <filter id="${p}f${i}" x="0" y="0" width="1" height="1">
+    <feTurbulence baseFrequency="0.05" numOctaves="2" seed="${s}"/>
+  </filter>`).join('\n');
+  const rects = seeds.map((s, i) =>
+    `  <rect${i ? ` x="${i * 110}"` : ''} width="100" height="100" filter="url(#${p}f${i})"/>`).join('\n');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="100" style="display: block">
+${filters}
+${rects}
+</svg>`;
+}
+
+const PAIRS = [
+  { id: 'ctl_pair_same', kind: 'match', test: ['1657836', '4526555'], ref: ['1657836', '4526555'], note: 'identical markup twice: determinism control' },
+  { id: 'ctl_pair_differs', kind: 'mismatch', test: ['1', '2'], ref: ['3', '4'], note: 'different seeds: MUST differ (the comparison can see a difference)' },
+  { id: 'p_first_vector_zero', kind: 'match', test: ['1657836', '4526555'], ref: ['172967168', '70025984'], note: 'first vector (0, 0) redrawn: 1657836 = 172967168, 4526555 = 70025984' },
+];
+
+function drawPair(markup) {
+  return new Promise((resolve) => {
+    const w = +/width="(\d+)"/.exec(markup)[1], h = 100;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    const img = new Image();
+    img.onload = () => {
+      cx.clearRect(0, 0, w, h);
+      cx.drawImage(img, 0, 0, w, h);
+      try { resolve({ data: cx.getImageData(0, 0, w, h).data }); }
+      catch (e) { resolve({ error: 'getImageData: ' + e.name }); }
+    };
+    img.onerror = () => resolve({ error: 'image load failed' });
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+  });
+}
+
+// Pixels that differ by more than 1 in any channel.
+function diffPx(a, b) {
+  let n = 0;
+  for (let i = 0; i < a.length; i += 4)
+    for (let c = 0; c < 4; c++) if (Math.abs(a[i + c] - b[i + c]) > 1) { n++; break; }
+  return n;
+}
+
+async function runPairs() {
+  const out = {};
+  const tbody = document.querySelector('#pairs tbody');
+  for (const c of PAIRS) {
+    await yieldToPage();
+    const t = await drawPair(pairSvg(c.test, 'pt' + (++uid))), r = await drawPair(pairSvg(c.ref, 'pr' + (++uid)));
+    const row = { kind: c.kind, test_seeds: c.test, ref_seeds: c.ref, note: c.note };
+    if (t.error || r.error) row.error = t.error || r.error;
+    else {
+      let nt = 0, nr = 0;
+      for (let i = 3; i < t.data.length; i += 4) { if (t.data[i] > 0) nt++; if (r.data[i] > 0) nr++; }
+      row.nonblank = nt > 0 && nr > 0;
+      row.diff_px = diffPx(t.data, r.data);
+      row.identical = row.diff_px === 0;
+      row.mean_distance = +distance(t.data, r.data).toFixed(2);
+      row.pass = c.kind === 'match' ? row.identical : !row.identical;
+    }
+    out[c.id] = row;
+
+    const tr = tbody.insertRow();
+    tr.insertCell().append(Object.assign(document.createElement('div'), { textContent: c.id }),
+      Object.assign(document.createElement('div'), { className: 'cap', textContent: c.note }));
+    tr.insertCell().textContent = c.kind;
+    const a = tr.insertCell(); a.className = 'stage'; a.innerHTML = pairSvg(c.test, 'pa' + (++uid));
+    const b = tr.insertCell(); b.className = 'stage'; b.innerHTML = pairSvg(c.ref, 'pb' + (++uid));
+    const dcell = tr.insertCell();
+    const dv = document.createElement('div'); dv.className = 'diff stage'; dv.style.width = '210px';
+    const lower = document.createElement('div'); lower.innerHTML = pairSvg(c.ref, 'pc' + (++uid));
+    const upper = document.createElement('div'); upper.className = 'top'; upper.innerHTML = pairSvg(c.test, 'pd' + (++uid));
+    dv.append(lower, upper); dcell.append(dv);
+    tr.insertCell().textContent = row.error ? row.error
+      : (row.identical ? 'identical' : 'differs (' + row.diff_px + ' px, mean ' + row.mean_distance + ')') + (row.pass ? ' : PASS' : ' : FAIL');
+    const sel = document.createElement('select');
+    for (const [v, txt] of [['', 'not checked'], ['same', 'view black (same)'], ['different', 'pattern visible (different)'], ['unsure', 'cannot tell']]) {
+      const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.append(o);
+    }
+    sel.addEventListener('change', () => { if (sel.value) eye[c.id] = sel.value; else delete eye[c.id]; publish(); });
+    tr.insertCell().append(sel);
+    for (const text of [pairSvg(c.test, ''), pairSvg(c.ref, '')]) {
+      const pre = document.createElement('pre'); pre.className = 'code'; pre.textContent = text;
+      tr.insertCell().append(pre);
+    }
+  }
+  return out;
+}
+
+function publish() {
+  if (!result) return;
+  const { res, controls, pairs } = result;
+  const controls_passed = Object.values(controls).every(Boolean);
+  const tRows = Object.entries(res).filter(([k]) => k.startsWith('t_'));
+  const verdicts = Object.fromEntries(tRows.map(([k, r]) => [k, r.clear ? r.nearest : 'unclear (nearest ' + r.nearest + ')']));
+  verdicts.seed1_matches_spec_text = res.ctl_seed_1.nearest === 'spec';
+  for (const [k, r] of Object.entries(pairs)) if (k.startsWith('p_')) verdicts[k] = r.pass;
+  const checked = Object.keys(eye).filter(k => res[k] && (VARIANTS.includes(eye[k]) || eye[k] === 'none'));
+  verdicts.screen_agrees_with_canvas = checked.length === 0 ? 'not-checked'
+    : checked.every(k => eye[k] === res[k].nearest);
+  verdicts.screen_rows_checked = checked.length;
+  const pairChecked = Object.keys(eye).filter(k => pairs[k] && (eye[k] === 'same' || eye[k] === 'different'));
+  verdicts.pair_screen_agrees_with_canvas = pairChecked.length === 0 ? 'not-checked'
+    : pairChecked.every(k => (eye[k] === 'same') === (pairs[k].identical === true));
+  verdicts.pair_screen_rows_checked = pairChecked.length;
+
+  const ua = navigator.userAgent;
+  const payload = {
+    probe: 'probe-feturbulence-zero-vector-v2',
+    probe_version: 2,
+    finding: 'bug 335033 comment 4 follow-up',
+    user_agent: ua,
+    engine_hint: /Firefox\//.test(ua) ? 'gecko' : /(Chrome|Chromium)\//.test(ua) ? 'blink' : 'webkit',
+    character_set: document.characterSet,
+    device_pixel_ratio: devicePixelRatio,
+    controls_passed,
+    controls,
+    verdicts,
+    expect: EXPECT,
+    thresholds: { CLOSE, FAR, offsets: OFFSETS },
+    eye,
+    cases: res,
+    pairs,
+  };
+  const asciiJSON = (o) => JSON.stringify(o, null, 1)
+    .replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  document.getElementById('json').textContent = asciiJSON(payload);
+
+  const out = document.getElementById('out');
+  out.innerHTML = '';
+  const t = document.createElement('table');
+  t.innerHTML = '<tr><th>check</th><th>result</th></tr>';
+  for (const [k, v] of [...Object.entries(controls).map(([k, v]) => ['control: ' + k, v]), ...Object.entries(verdicts)]) {
+    const tr = t.insertRow();
+    tr.insertCell().textContent = k;
+    const td = tr.insertCell();
+    td.textContent = String(v);
+    if (v === true) td.className = 'PASS'; else if (v === false) td.className = 'FAIL';
+  }
+  out.append(t);
+}
+</script>
+
+<script>
+// ---------------------------------------------------------------------------
+// Payload buttons. CANONICAL SOURCE: templates/probe-payload-buttons.html
+//
+// Do NOT hand-edit this block inside a probe. Edit the canonical file and run
+//     python3 tools/sync-probe-buttons.py --apply
+// which rewrites this block in templates/probe-template.html and in every
+// attributes/**/examples/probe-*.html, dom/**, elements/**. Before this tool
+// existed the 38 probes carried 9 different variants of it.
+//
+// Self-contained on purpose: it finds the payload <pre> itself (by #json, else
+// the last <pre> on the page), so it works with every probe style without
+// touching the probe's own logic.
+//
+// Two buttons:
+//   Copy JSON payload: clipboard, for pasting into a conversation or an editor.
+//   Download JSON: writes a correctly-named file where the browser supports
+//     it. MiniBrowser had no download UI until Karl added one on 2026-08-16;
+//     older builds render the blob instead of saving it, and Copy is the
+//     route there.
+//
+// Prefer the download where it works, because a saved file can be read selectively
+// and a pasted one cannot. But the Copy path is now safe too: probes render their
+// payload as ASCII-only JSON (\uXXXX escapes), so a clipboard-and-editor round trip
+// cannot change a byte. That mattered on 2026-08-15, when pasting a payload into a
+// text file re-encoded an em dash in a verdict key and made the row look missing.
+//
+// The downloaded bytes are IDENTICAL to what the page displays. Nothing is
+// injected at save time, so a pasted payload and a saved payload are the same
+// artifact; the run date lives in the filename instead.
+// ---------------------------------------------------------------------------
+(function () {
+  const pre = document.getElementById('json')
+    || [...document.querySelectorAll('pre')].pop();
+  if (!pre) return;
+
+  const bar = document.createElement('p');
+  bar.style.cssText = 'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+
+  const mkBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'font:inherit;padding:.3rem .8rem;cursor:pointer';
+    return b;
+  };
+  const copyBtn = mkBtn('Copy JSON payload');
+  const dlBtn = mkBtn('Download JSON');
+
+  const state = document.createElement('span');
+  state.setAttribute('role', 'status');
+  state.setAttribute('aria-live', 'polite');
+  state.style.cssText = 'font-size:12px;font-weight:700';
+
+  bar.append(copyBtn, dlBtn, state);
+  pre.parentNode.insertBefore(bar, pre);
+
+  const say = (msg, ok) => {
+    state.textContent = msg;
+    state.style.color = ok ? '#060' : '#a00';
+  };
+
+  // Refuse to hand over a payload the probe has not finished writing.
+  const payloadText = () => {
+    const text = pre.textContent.trim();
+    return (!text || text === '…') ? null : text;
+  };
+
+  // Browser + version for the filename. Order matters: Edge's UA contains
+  // "Chrome", and Chrome's contains "Safari", so the specific tests come first.
+  const browserTag = (ua, hint) => {
+    let m;
+    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'firefox-' + m[1];
+    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'edge-' + m[1];
+    if ((m = /(?:Chrome|Chromium)\/([\d.]+)/.exec(ua))) return 'chrome-' + m[1];
+    if ((m = /Version\/([\d.]+)[^)]*Safari/.exec(ua))) return 'safari-' + m[1];
+    if (/AppleWebKit/.test(ua)) return 'webkit-unknown-version';
+    return (hint || 'unknown') + '-unknown-version';
+  };
+
+  const slug = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // run-<date>-<browser>-<version>-<probe>.json, matching the naming already
+  // used under <family>/reports/.
+  const suggestedFilename = (text) => {
+    let probe = '', ua = navigator.userAgent, hint = '';
+    try {
+      const p = JSON.parse(text);
+      probe = p.probe || '';
+      ua = p.user_agent || ua;
+      hint = p.engine_hint || '';
+    } catch (e) {
+      // A payload that is not valid JSON is worth saving anyway, so fall back to
+      // the document title so the file is still identifiable.
+      probe = (document.title || 'probe').toLowerCase();
+    }
+    if (!probe) probe = (document.title || 'probe').toLowerCase();
+    const d = new Date();
+    const date = [d.getFullYear(),
+                  String(d.getMonth() + 1).padStart(2, '0'),
+                  String(d.getDate()).padStart(2, '0')].join('-');
+    return ['run', date, browserTag(ua, hint), slug(probe)].join('-') + '.json';
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    // The async Clipboard API is frequently unavailable on file:// pages, so
+    // fall back to execCommand, and then to simply leaving the payload
+    // selected so ⌘C works.
+    try {
+      await navigator.clipboard.writeText(text);
+      say('copied ' + text.length.toLocaleString() + ' characters', true);
+      return;
+    } catch (e) { /* fall through to the selection path */ }
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    say(ok ? 'copied ' + text.length.toLocaleString() + ' characters (fallback)'
+           : 'clipboard blocked. The payload is selected, press ⌘C', ok);
+  });
+
+  dlBtn.addEventListener('click', () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    const name = suggestedFilename(text);
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      // Revoke on a timer rather than immediately: some engines have not
+      // finished reading the blob when click() returns.
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 10000);
+      // NOT "saved". Nothing here can tell whether a file was actually written:
+      // `'download' in HTMLAnchorElement.prototype` is true even in a browser with
+      // no download UI at all, so there is no feature test to run. MiniBrowser is
+      // exactly that case: the click renders the blob instead of saving it, and
+      // this used to claim success anyway (2026-08-15). Say what was attempted and
+      // let the person looking at their Downloads folder be the judge.
+      say('requested ' + name + '. If nothing appears in Downloads this browser has no '
+          + 'download UI: use Copy instead, the payload is ASCII-only so it survives any '
+          + 'editor', true);
+    } catch (e) {
+      say('download blocked (' + e.name + '). Use Copy instead', false);
+    }
+  });
+
+  // Night-run collector (added 2026-12-17 for ~/Documents/2026/svg-night).
+  // Dormant unless the page URL carries ?collect=<url>, which only the night
+  // script adds, so a person opening a probe sees no change. Once the payload
+  // has stopped changing for one second and parses as JSON, the exact text the
+  // page displays is sent to that URL, once: the same bytes as Copy and
+  // Download. Only a localhost URL is accepted, so a probe opened from a shared
+  // link cannot send its payload anywhere else. Uses timers, not
+  // requestAnimationFrame, because some hosts never run animation frames.
+  const collectURL = new URLSearchParams(location.search).get('collect');
+  if (collectURL && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(collectURL)) {
+    let sent = false, timer = null;
+    const trySend = () => {
+      const text = payloadText();
+      if (sent || !text) return;
+      try { JSON.parse(text); } catch (e) { return; }
+      sent = true;
+      fetch(collectURL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text })
+        .then(r => say('payload sent to the night-run collector (HTTP ' + r.status + ')', r.ok))
+        .catch(e => { sent = false; say('night-run collector unreachable: ' + e.message, false); setTimeout(trySend, 2000); });
+    };
+    const arm = () => { clearTimeout(timer); timer = setTimeout(trySend, 1000); };
+    new MutationObserver(arm).observe(pre, { childList: true, characterData: true, subtree: true });
+    arm();
+  }
+})();
+</script>
+</html>
